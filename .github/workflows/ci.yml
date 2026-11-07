@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tests, lint, and container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.4"
+          enable-cache: false
+      - name: Install Python and locked dependencies
+        run: |
+          uv python install 3.13.11
+          uv sync --locked --python 3.13.11
+      - name: Install backup tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y age
+          command -v age
+          command -v age-keygen
+      - name: Lint
+        run: uv run --locked ruff check .
+      - name: Type check
+        run: uv run --locked mypy
+      - name: Build container
+        run: docker build --tag histoire:ci .
+      - name: Test, including encrypted backup and container isolation
+        env:
+          HISTOIRE_TEST_IMAGE: histoire:ci
+        run: uv run --locked pytest -ra
+      - name: Build source distribution and wheel
+        run: uv build

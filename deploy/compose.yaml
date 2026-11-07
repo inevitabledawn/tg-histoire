@@ -1,0 +1,26 @@
+services:
+  histoire:
+    image: ${HISTOIRE_IMAGE:?Set an immutable local image ID}
+    init: true
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 256m
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      - ./data:/data
+      - ./config.toml:/config/config.toml:ro
+      - ./secrets/bot-token:/run/secrets/bot_token:ro
+    healthcheck:
+      test: [CMD, histoire, status, --config, /config/config.toml]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: "3"}

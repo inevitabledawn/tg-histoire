@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a change or describe an unmet need.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the use case and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested behavior
+      description: Include alternatives you have considered.
+    validations:
+      required: true

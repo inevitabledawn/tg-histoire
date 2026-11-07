@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "histoire"
+version = "0.1.0"
+description = "A private, single-owner Telegram business archive"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = ["aiogram==3.31.0"]
+
+[project.scripts]
+histoire = "histoire.__main__:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.3", "mypy==2.4.1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/histoire"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/deploy",
+    "/Dockerfile",
+    "/compose.yaml",
+    "/config.example.toml",
+    "/pyproject.toml",
+    "/uv.lock",
+    "/README.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/assets/brand",
+    "/.dockerignore",
+    "/telegram-private-archive-concept.md",
+    "/docs/architecture.md",
+    "/docs/implementation-status.md",
+    "/docs/security-remediation-2026-11-07.md",
+    "/docs/operations.md",
+    "/docs/server-operations.md",
+    "/docs/server-migration.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src/histoire"]
