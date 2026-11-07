@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily Histoire backup
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

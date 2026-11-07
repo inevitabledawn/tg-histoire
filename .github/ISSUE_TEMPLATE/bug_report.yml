@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible problem with Histoire.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic examples. Do not attach credentials, private messages, databases, or backups.
+        For a security vulnerability, follow SECURITY.md instead of posting details here.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Include your installation method and operating system.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Describe the smallest example using invented data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs
+      description: Remove tokens, personal identifiers, and message content.
+      render: text

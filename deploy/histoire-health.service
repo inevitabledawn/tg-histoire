@@ -1,0 +1,8 @@
+[Unit]
+Description=Observe Histoire independently of the bot process
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/histoire/health.py
+TimeoutStartSec=50
+UMask=0077

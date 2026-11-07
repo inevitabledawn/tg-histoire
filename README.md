@@ -1,28 +1,127 @@
-# Histoire
+<p align="center">
+  <img src="assets/brand/histoire-transparent.png" width="240" alt="Histoire, written on a parchment scroll">
+</p>
 
-A self-hosted personal Telegram archive project. Each instance is intended to serve one explicitly configured owner, with no centralized message processing or telemetry.
+<h1 align="center">Histoire</h1>
 
-## Status
+<p align="center">A personal Telegram archive, on your own server.</p>
 
-Planning only. This repository contains the [original project concept](telegram-private-archive-concept.md) in Russian. No bot, installation workflow, or security audit exists yet. The repository is private; a public release and its license remain future decisions.
+<p align="center">
+  <a href="docs/operations.md"><img src="https://img.shields.io/badge/self--hosted-Docker_Compose-8B6239?style=flat-square" alt="Self-hosted with Docker Compose"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square" alt="Python 3.13"></a>
+  <a href="docs/implementation-status.md"><img src="https://img.shields.io/badge/status-early_development-B58A52?style=flat-square" alt="Early development"></a>
+</p>
 
-## Planned scope
+<p align="center">
+  <a href="#getting-started">Get started</a> ·
+  <a href="docs/operations.md">Documentation</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-- Archive messages and captions from selected personal chats through Telegram business bot connections.
-- Preserve edit history and notify the owner about edits and deletions.
-- Enforce owner and connection authorization at every access boundary.
-- Add optional ordinary media storage, quotas, retention, and explicit archive deletion.
+Histoire saves messages from the private chats your Telegram Business connection allows it
+to access. It keeps saved revisions and can notify you when a message changes or disappears.
+You can search the archive, export it, and choose how long to keep it.
 
-The proposed stack is Python, aiogram, long polling, SQLite, and Docker Compose. Dependencies and supported Telegram capabilities must be verified before implementation.
+Each installation belongs to one owner. The archive lives in SQLite and optional local media
+files. There is no hosted Histoire service, telemetry, or public web interface.
 
-## Milestones
+## What it does
 
-1. Personal prototype: text, revisions, deletion events, strict owner checks, and self-hosted installation.
-2. Reliable archive: media, storage limits, cleanup, crash recovery, and backups.
-3. Public release: installation and upgrade documentation, security tests, independent review, license, and vulnerability reporting process.
+- Saves incoming business messages and captions, with edit history and deletion records.
+- Sends edit and deletion notifications to your private bot chat. Full saved text is optional.
+- Downloads ordinary photos, videos, voice messages, video notes, and documents when enabled.
+- Searches saved revisions and exports them as paginated JSONL.
+- Applies retention and storage limits, with explicit pause, resume, and purge controls.
+- Creates encrypted offline backups with `age`; restores stay paused until you resume them.
+
+The owner's own edits and the installation bot's private chat are excluded. Histoire starts
+with new eligible events: connecting it does not import your old chat history.
+
+## Getting started
+
+You need a Linux server with Docker Compose, a Telegram bot connected to your Telegram
+Business account, and your numeric Telegram user ID. Telegram-side permissions determine
+which chats the bot can access.
+
+```sh
+git clone https://github.com/inevitabledawn/tg-histoire.git
+cd tg-histoire
+cp config.example.toml config.local.toml
+```
+
+Set `owner_id` in `config.local.toml`. Save your bot token in `secrets/bot-token` using an
+editor, and make the token and configuration readable by container UID/GID `10001` without
+making the token world-readable. The [installation guide](docs/operations.md#docker-setup)
+explains the file permissions.
+
+Once those files are ready:
+
+```sh
+docker compose build
+docker compose up -d
+docker compose exec histoire histoire status --config /config/config.toml
+```
+
+Open your bot's private chat and send `/start`. Keep one running instance per bot.
+
+Defaults are 30-day retention, a 1 GiB storage budget, event-only notifications, and media
+downloads off. Owner-facing bot messages are in Russian; documentation is in English.
+
+## Everyday use
+
+| Command | Purpose |
+| --- | --- |
+| `/status` | Check capture, cleanup, and delivery status |
+| `/search QUERY` | Find saved text and captions |
+| `/history REVISION_ID` | Read versions of a message from a search result |
+| `/export` | Download a page of saved revisions as JSONL |
+| `/settings notifications full_text` | Include saved text in future notifications |
+| `/settings media on` | Save future supported attachments |
+| `/settings retention forever` | Disable age-based expiry; the storage budget still applies |
+| `/chats` | List observed chats |
+| `/purge all` | Request a confirmation before deleting the archive |
+
+The [command reference](docs/operations.md#owner-commands) covers per-chat controls,
+notification modes, export pagination, and confirmation behavior.
 
 ## Privacy and limits
 
-Never commit bot tokens, credentials, message exports, databases, media, or backups. Local data belongs outside tracked source files; common runtime paths are excluded by `.gitignore`.
+Your server stores plaintext while it is running. Use an encrypted filesystem and protect
+host access, the bot token, and backup keys. Encrypted backups do not encrypt the live archive.
 
-The planned bot cannot recover messages it never saved. Secret chats, groups, channels, and guaranteed capture of one-time media are outside the initial scope. Full archive completeness and end-to-end encryption are not promised. See the concept for the proposed threat model and data lifecycle.
+Histoire cannot recover content it never saved. Secret chats, groups, channels, and guaranteed
+capture of disappearing or view-once media are outside its scope. Telegram delivery gaps and
+server downtime can leave gaps in the archive. Notifications can occasionally be duplicated
+after an ambiguous network failure.
+
+Purging local data does not remove notifications or exports already sent to Telegram, or
+copies in old backups. Review [security boundaries](SECURITY.md) before using real conversations.
+
+## Documentation
+
+| Guide | Contents |
+| --- | --- |
+| [Installation and operation](docs/operations.md) | Configuration, commands, storage, backups, and upgrades |
+| [Server operations](docs/server-operations.md) | Monitoring and optional service automation |
+| [Moving servers](docs/server-migration.md) | Migration and rollback without two active pollers |
+| [Architecture](docs/architecture.md) | Ingestion, storage, authorization, and cleanup |
+| [Implementation status](docs/implementation-status.md) | Current behavior and verification limits |
+| [Security remediation](docs/security-remediation-2026-11-07.md) | Findings, fixes, and regression checks |
+
+## Development
+
+The project uses Python 3.13, aiogram, and standard-library SQLite. Dependencies are pinned
+in `uv.lock`. With Python 3.13 and uv 0.13.4 installed:
+
+```sh
+uv sync --locked
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked mypy
+uv build
+```
+
+Tests use synthetic messages and fake Telegram transports. Install `age` and `age-keygen`
+to run the encryption round trip. Container verification is opt-in; see
+[CONTRIBUTING.md](CONTRIBUTING.md) for the exact command and pull request guidelines.

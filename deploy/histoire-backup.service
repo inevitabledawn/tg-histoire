@@ -1,0 +1,8 @@
+[Unit]
+Description=Histoire consistent encrypted backup
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/histoire/backup.sh
+TimeoutStartSec=30min
+UMask=0077
