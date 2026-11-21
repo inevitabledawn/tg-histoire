@@ -14,7 +14,7 @@ dependencies = ["aiogram==3.31.0"]
 histoire = "histoire.__main__:main"
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "ruff==0.17.3", "mypy==2.4.1"]
+dev = ["pytest==9.2.0", "ruff==0.17.5", "mypy==2.4.1"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/histoire"]
