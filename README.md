@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/brand/histoire-transparent.png" width="240" alt="Histoire, written on a parchment scroll">
+  <img src="assets/brand/histoire-transparent.png" width="240" alt="l’histoire, written on a parchment scroll">
 </p>
 
-<h1 align="center">Histoire</h1>
+<h1 align="center">l’histoire</h1>
 
 <p align="center">A personal Telegram archive, on your own server.</p>
 
@@ -19,12 +19,12 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Histoire saves messages from the private chats your Telegram Business connection allows it
+l’histoire saves messages from the private chats your Telegram Business connection allows it
 to access. It keeps saved revisions and can notify you when a message changes or disappears.
 You can search the archive, export it, and choose how long to keep it.
 
 Each installation belongs to one owner. The archive lives in SQLite and optional local media
-files. There is no hosted Histoire service, telemetry, or public web interface.
+files. There is no hosted l’histoire service, telemetry, or public web interface.
 
 ## What it does
 
@@ -36,7 +36,7 @@ files. There is no hosted Histoire service, telemetry, or public web interface.
 - Applies retention and storage limits, with explicit pause, resume, and purge controls.
 - Creates encrypted offline backups with `age`; restores stay paused until you resume them.
 
-The owner's own edits and the installation bot's private chat are excluded. Histoire starts
+The owner's own edits and the installation bot's private chat are excluded. l’histoire starts
 with new eligible events: connecting it does not import your old chat history.
 
 ## Several accounts, one bot
@@ -99,10 +99,11 @@ notification modes, export pagination, and confirmation behavior.
 Your server stores plaintext while it is running. Use an encrypted filesystem and protect
 host access, the bot token, and backup keys. Encrypted backups do not encrypt the live archive.
 
-Histoire cannot recover content it never saved. Secret chats, groups, channels, and guaranteed
-capture of disappearing or view-once media are outside its scope. Telegram delivery gaps and
-server downtime can leave gaps in the archive. Notifications can occasionally be duplicated
-after an ambiguous network failure.
+l’histoire cannot recover content it never saved. Secret chats, groups and channels are outside
+its scope. Disappearing-message timers are not honoured and view-once media is best effort: it
+needs the reply flow in [view-once capture](docs/view-once-capture.md) before the message is
+opened. Telegram delivery gaps and server downtime can leave gaps in the archive. Notifications
+can occasionally be duplicated after an ambiguous network failure.
 
 Purging local data does not remove notifications or exports already sent to Telegram, or
 copies in old backups. Review [security boundaries](SECURITY.md) before using real conversations.
@@ -116,6 +117,7 @@ copies in old backups. Review [security boundaries](SECURITY.md) before using re
 | [Moving servers](docs/server-migration.md) | Migration and rollback without two active pollers |
 | [Architecture](docs/architecture.md) | Ingestion, storage, authorization, and cleanup |
 | [Implementation status](docs/implementation-status.md) | Current behavior and verification limits |
+| [View-once capture](docs/view-once-capture.md) | Reply-based capture, invariants, and limits |
 | [Security remediation](docs/security-remediation-2026-11-07.md) | Findings, fixes, and regression checks |
 
 ## Development
@@ -136,3 +138,8 @@ to run the encryption round trip. Container verification is opt-in; see
 [CONTRIBUTING.md](CONTRIBUTING.md) for the exact command and pull request guidelines.
 
 Own-message deletion filtering uses the saved sender, not the deletion actor (Telegram does not provide it). Messages archived before schema 6 have no saved sender and retain their existing notification behavior. The setting is per account and defaults to `on`.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Telegram and the Bot API remain Telegram's; view-once capture
+relies on behavior outside the documented API and can change.

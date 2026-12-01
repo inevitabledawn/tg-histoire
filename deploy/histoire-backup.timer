@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily Histoire backup
+Description=Daily l’histoire backup
 [Timer]
 OnCalendar=*-*-* 03:15:00 UTC
 Persistent=true

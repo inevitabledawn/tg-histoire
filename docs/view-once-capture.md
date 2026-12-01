@@ -3,7 +3,7 @@
 Telegram treats view-once ("self-destructing") media as a client feature. A connected business
 bot receives the message, but not the attachment; the file only exists while the owner has not
 opened it yet. Saving it from a bot is therefore outside the documented Bot API surface and may
-change without notice, so this is the one deliberately non-portable part of Histoire.
+change without notice, so this is the one deliberately non-portable part of l’histoire.
 
 ## Mechanism
 

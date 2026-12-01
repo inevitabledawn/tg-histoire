@@ -1,6 +1,6 @@
 # Implementation status
 
-Histoire is a single-owner Telegram Business archive. The implemented package includes:
+l’histoire is a single-owner Telegram Business archive. The implemented package includes:
 
 - Owner-only private-chat controls and independently verified business connections.
 - Automatic capture of accessible private chats, edit history and deletion notifications.

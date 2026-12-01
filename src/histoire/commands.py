@@ -74,7 +74,7 @@ def handle_command(
             else "Доступные личные чаты архивируются автоматически. "
         )
         return (
-            "Histoire готов. "
+            "l’histoire готов. "
             + capture
             + "Справка: /search /history /export /settings /status /storage /purge."
         )

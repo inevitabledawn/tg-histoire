@@ -91,7 +91,7 @@ def test_runtime_fake_transport_end_to_end(
             if self.revoked:
                 assert "original" not in text and "edited" not in text
                 self.delivered.set()
-            if "Histoire #" in text or "edit" in text or "измен" in text.lower():
+            if "l’histoire #" in text or "edit" in text or "измен" in text.lower():
                 self.delivered.set()
 
         async def send_document(

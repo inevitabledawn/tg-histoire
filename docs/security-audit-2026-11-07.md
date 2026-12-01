@@ -11,7 +11,7 @@ dependency with a high-severity upstream advisory, two medium-severity applicati
 and one low-severity publication privacy finding. All remain open. No critical application
 exploit, cross-owner archive disclosure, or secret credential exposure was confirmed.
 
-Histoire is a single-owner, self-hosted Telegram Business archive. This audit assumes one
+l’histoire is a single-owner, self-hosted Telegram Business archive. This audit assumes one
 process, one private local data directory, and one explicitly configured owner per installation.
 It does not assess a shared multi-user service. Publishing source must not change those boundaries.
 

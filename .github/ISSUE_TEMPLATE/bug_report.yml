@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem with Histoire.
+description: Report a reproducible problem with l’histoire.
 body:
   - type: markdown
     attributes:

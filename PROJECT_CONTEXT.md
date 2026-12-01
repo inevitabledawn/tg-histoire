@@ -1,10 +1,10 @@
-# Histoire: agent initialization and project context
+# l’histoire: agent initialization and project context
 
 Read this before starting work. Snapshot: 2026-11-13. Source is authoritative; recheck volatile facts and update this document after material architectural or task-state changes. This is project context, not permission to commit, deploy, send messages, access secrets, or modify production.
 
 ## Product and boundaries
 
-Histoire is a private, self-hosted Telegram Business archive. Each archive installation is bound to one configured owner and bot. It saves eligible newly observed private messages, captions, revisions, deletion records, and optionally supported attachments. The owner can search, export, configure retention and notifications, pause capture, and request purge. Owner-facing text is Russian; code and technical documentation are English.
+l’histoire is a private, self-hosted Telegram Business archive. Each archive installation is bound to one configured owner and bot. It saves eligible newly observed private messages, captions, revisions, deletion records, and optionally supported attachments. The owner can search, export, configure retention and notifications, pause capture, and request purge. Owner-facing text is Russian; code and technical documentation are English.
 
 It cannot recover content never captured, import old chat history, or guarantee capture across Telegram delivery gaps or downtime. Secret chats, groups, and channels are outside the capture scope. Do not invent a hosted service, public registration, web UI, AI processing, message-history import, or unrestricted multi-user access.
 
@@ -26,6 +26,7 @@ Experimental multi-account code exists: one bot routes explicitly configured own
 | `src/histoire/notifications.py` | Durable owner notification queue, multipart progress, retries and saved media delivery |
 | `src/histoire/filesystem.py`, `quota.py`, `maintenance.py` | Safe private paths, storage budget, retention, purge and cleanup |
 | `src/histoire/commands.py`, `archive.py`, `settings_menu.py` | Owner controls, archive retrieval and settings |
+| `src/histoire/events.py`, `telegram.py`, `storage.py`, `media.py` | View-once capture hooks, marked `TOS-GRAY`; see `docs/view-once-capture.md` |
 | `src/histoire/backup.py` | Backup/restore validation and archive handling |
 | `tests/`, `deploy/`, `compose.yaml`, `Dockerfile` | Synthetic regression tests and deployment tooling |
 
@@ -57,7 +58,7 @@ Limits: tests use mocks and synthetic bytes; no live Telegram sticker send, real
 
 Deployment follow-up (2026-11-13, explicitly authorized by the user): built release `stickers-d5c907fff823` natively on the existing server. Installed source hashes match the reviewed bundle; all three sticker formats pass offline checks inside the built image. Performed a successful encrypted scheduled backup, stopped writers under the operations lock, saved a private rollback snapshot, migrated all three account archives from schema 6 to 7 offline, and verified every non-installation table fingerprint, installation owner/bot binding, sequence state, quick_check and foreign keys before restart. Running image matches the release and reports healthy with zero restarts. Post-deploy scheduled backup succeeded: three encrypted account backups were created and uploaded; all accounts recovered healthy, host monitoring succeeded and the container restart count remained zero. Do not run local polling against this bot.
 
-Repository review: GitHub main is private and remains at the prior published commit; deployment was from a curated local bundle, not a GitHub source release. Main has no branch protection. Dependabot PR #2 proposes Python 3.15 despite the project's Python 3.13 constraint and has a failing container CI test; it was not merged or modified. The prepared release-candidate README header and final assets/brand PNGs already match the published design. Another ready unpublished design has not been identified; the user was asked for its location. No new design was invented or published.
+Repository review: GitHub main now carries the deployed implementation and is public. Deployment was previously a curated local bundle; it moves to a private companion repository with an SSH deploy workflow. Branch protection is configured separately on GitHub. Dependabot PR #2 proposes Python 3.15 despite the project's Python 3.13 constraint and has a failing container CI test; it was not merged or modified. The prepared release-candidate README header and final assets/brand PNGs already match the published design. Another ready unpublished design has not been identified; the user was asked for its location. No new design was invented or published.
 
 Detailed tasks and acceptance criteria: `docs/sticker-support-plan.md`. The wider checkout still contains unrelated pre-existing modified and untracked work; a whole working-tree diff is not attributable to this task.
 
@@ -77,4 +78,6 @@ The coordinating agent independently reviews the task-specific diff and migratio
 
 ## Pre-publication check (2026-11-13)
 
-See `docs/publication-security-check-2026-11-13.md`. Shallow review: no validated new application exploit or token/key/archive disclosure in the reviewed candidate; 117 current files, 76 reachable-history blobs, 4 commits, 6 GitHub run logs checked. Gitleaks candidates were false positives. Fresh Python advisory checks and package privacy checks passed; 91 focused regressions passed, 1 age-tool test skipped. Do not make the existing repository public yet: two old commits expose a personal non-noreply email; a precise public-candidate commit/CI and license decision remain pending. OS-image advisories were not refreshed. Raw evidence is private/ignored under `config.local.final-security/`. No history rewrite, settings change or publication was performed.
+See `docs/publication-security-check-2026-11-13.md`. The original review found no validated new exploit or token/key/archive disclosure; Gitleaks candidates were false positives.
+
+Publication was completed on 2026-12-01. The two old non-noreply author commits were left intact; the personal email is public. MIT was chosen as the license, `main` carries the whole local implementation, the view-once branch was merged with the migration renumbered to 008 (schema 8), and secret scanning was added to CI. Deployment runs from a private companion repository, not from here. Raw security evidence stays private/ignored under `config.local.final-security/`; OS-image advisories were not refreshed.

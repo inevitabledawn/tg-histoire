@@ -5,9 +5,9 @@
 Do not post exploit details, credentials, or private archive content in a public issue.
 
 If the repository's Security tab offers **Report a vulnerability**, use it to send a private
-report. If that option is unavailable, open an issue asking for a private reporting channel.
-Include no vulnerability details in that initial request. Wait for a private channel before
-sending a reproduction.
+report; it is enabled for the public repository. If that option is unavailable, open an issue
+asking for a private reporting channel. Include no vulnerability details in that initial
+request. Wait for a private channel before sending a reproduction.
 
 A useful report includes the affected commit or version, prerequisites, expected and actual
 behavior, and a minimal reproduction using synthetic data. Describe what an attacker could
@@ -15,7 +15,7 @@ read, change, or prevent. Never send a real archive, bot token, or backup privat
 
 ## Supported code
 
-Security fixes target the current `main` branch. Histoire is in early development and does
+Security fixes target the current `main` branch. l’histoire is in early development and does
 not maintain separate long-term support branches. Back up your archive before upgrading and
 follow the [upgrade instructions](docs/operations.md#restore-and-upgrade).
 

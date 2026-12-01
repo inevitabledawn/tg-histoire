@@ -66,7 +66,7 @@ def test_commands_access_and_expiry(tmp_path: Path) -> None:
                 100,
                 command=handle_command,
             )
-            assert "Histoire" in result.command_result
+            assert "l’histoire" in result.command_result
             nonce = await store.call(store.transaction, lambda db: request_purge(db, 1, 100))
             assert (
                 await store.call(store.transaction, lambda db: confirm_purge(db, nonce, 1, 400))

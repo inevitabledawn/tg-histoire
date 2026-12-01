@@ -36,7 +36,7 @@ def authorized(message: Message, sender_id: int, owner_id: int) -> bool:
 
 
 def panel(result: dict[str, Any]) -> tuple[str, InlineKeyboardMarkup]:
-    lines = ["Histoire · Аккаунты"]
+    lines = ["l’histoire · Аккаунты"]
     rows = []
     for instance in result["instances"]:
         size = instance["usage_bytes"]

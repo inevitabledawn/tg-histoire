@@ -1,5 +1,5 @@
 [Unit]
-Description=Observe Histoire independently of the bot process
+Description=Observe l’histoire independently of the bot process
 After=docker.service network-online.target
 [Service]
 Type=oneshot

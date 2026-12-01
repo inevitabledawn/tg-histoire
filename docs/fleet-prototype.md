@@ -1,6 +1,6 @@
 # Personal account fleet prototype
 
-This experimental controller manages separate Histoire processes for your own Telegram
+This experimental controller manages separate l’histoire processes for your own Telegram
 accounts. Each archive keeps its existing single-owner authorization and storage format.
 The prototype is local and opt-in. It has not been deployed or verified with a live head bot.
 

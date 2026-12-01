@@ -1,4 +1,4 @@
-# Histoire artwork
+# l’histoire artwork
 
 The project owner supplied these two versions of the parchment icon:
 

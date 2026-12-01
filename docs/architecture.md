@@ -1,4 +1,4 @@
-# Histoire architecture
+# l’histoire architecture
 
 Status: proposed implementation design, not running software or an audited system.
 Date: 2026-11-04. Source of requirements: [project concept](../telegram-private-archive-concept.md).
@@ -193,6 +193,6 @@ Tests and source review do not substitute for Telegram integration evidence. Rea
 
 ## 10. Remaining implementation choices
 
-The implementer may choose exact function signatures, packaging/test runner, retry constants, and SQL column types within these contracts. Validate supported API fields and dependency compatibility before pinning releases. The owner's license choice, real vulnerability contact, production hosting/encryption setup and live test credentials remain external inputs; they do not block implementing the local text prototype.
+The implementer may choose exact function signatures, packaging/test runner, retry constants, and SQL column types within these contracts. Validate supported API fields and dependency compatibility before pinning releases. The real vulnerability contact, production hosting/encryption setup and live test credentials remain external inputs; they do not block implementing the local text prototype.
 
 The next implementation slice is Stage 1a. Do not create empty media or deployment modules merely to match the planned tree.

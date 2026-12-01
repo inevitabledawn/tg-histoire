@@ -68,7 +68,7 @@ def settings_menu(
     )
     if section == "home":
         return SettingsMenu(
-            "📜 Histoire\nНастройки вашего аккаунта\n\n"
+            "📜 l’histoire\nНастройки вашего аккаунта\n\n"
             f"Уведомления: {labels['notifications'].lower()}\n"
             f"Медиа: {labels['media'].lower()}\n"
             f"Удаления своих: {labels['own_deletions'].lower()}\n"

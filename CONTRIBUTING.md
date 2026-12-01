@@ -2,7 +2,7 @@
 
 Bug reports, documentation fixes, and focused pull requests are welcome. Discuss changes
 to capture behavior, storage format, or authorization before building a large feature.
-Histoire serves one owner per installation; changes should preserve that boundary.
+l’histoire serves one owner per installation; changes should preserve that boundary.
 
 ## Local setup
 
