@@ -24,8 +24,8 @@ from .events import ConnectionEvent, ControlEvent, DeletionEvent, IgnoredEvent, 
 from .filesystem import private_directory
 
 T = TypeVar("T")
-SCHEMA_VERSION = 8
-SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
+SCHEMA_VERSION = 9
+SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 
 
 class StorageError(RuntimeError):
@@ -720,6 +720,7 @@ class Storage:
                 (revision_id, capture.created_at, revision_id, *key),
             )
         self._media_rows(revision_id, key, scope, settings, now, capture.media, urgent=1)
+        self._notify(event, scope, "view_once", revision_id, now, capture.message_id)
 
     def _delete(self, event: DeletionEvent, scope: sqlite3.Row, now: int) -> None:
         for message_id in dict.fromkeys(event.message_ids):

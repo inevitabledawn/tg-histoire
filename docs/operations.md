@@ -178,14 +178,14 @@ source/container rollback. Its secrets and server paths stay out of this reposit
 
 Before upgrading, stop and take a tested encrypted backup. Keep the old image and volume
 until the new image's status and a recovery rehearsal pass. Unknown newer schema versions
-are rejected; do not downgrade an existing database. The current schema is version 8. Version 8
+are rejected; do not downgrade an existing database. The current schema is version 9. Version 9 allows view-once notifications. Version 8
 adds priority download of view-once media captured from replies. Version 7 adds stickers and
 preserves the media sequence high-water mark. Version 6 records senders for new messages and
 adds per-account own-message deletion notification preferences. Version 5 allows indefinite
 retention (zero days). Version 4 adds durable automatic capture policy; version 3 adds scoped
 chat display labels. Upgrading from version 1 preserves archive rows and
 adds video notes plus persisted notification delivery progress. Migration failures roll back
-to the prior schema. Restore accepts v1-v8 snapshots; a restored v1 archive migrates on
+to the prior schema. Restore accepts v1-v9 snapshots; a restored v1 archive migrates on
 its next startup.
 
 Full uninstall requires stopping the service and deliberately removing the data volume,

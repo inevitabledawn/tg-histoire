@@ -140,7 +140,7 @@ class NotificationWorker:
                 "ORDER BY attachment_index",
                 (row["revision_id"],),
             ).fetchall()
-            if full_text and row["kind"] == "delete"
+            if row["kind"] == "view_once" or (full_text and row["kind"] == "delete")
             else []
         )
         if any(item["state"] in ("pending", "downloading") for item in media):
@@ -155,6 +155,8 @@ class NotificationWorker:
             current = body or "[Без текста или подписи]"
             if row["kind"] == "delete":
                 body = "Сохранённое содержимое:\n" + current
+            elif row["kind"] == "view_once":
+                body = current
             else:
                 previous = db.execute(
                     "SELECT text,caption FROM revisions WHERE connection_id=? AND chat_id=? "
@@ -175,6 +177,7 @@ class NotificationWorker:
                     else "[Версия не была сохранена]"
                 )
                 body = f"{before} → {current}"
+        notes: list[str] = []
         if media:
             names = {
                 "photo": "фото",
@@ -190,7 +193,9 @@ class NotificationWorker:
                     if item["state"] == "ready"
                     else "не сохранено (лимит, отключённое сохранение или ошибка загрузки)"
                 )
-                body += f"\n\nМедиа: {names[item['kind']]} — {status}."
+                notes.append(f"Медиа: {names[item['kind']]} — {status}.")
+        if notes:
+            body += "\n\n" + "\n\n".join(notes)
         # 1,800 code points leave room below Telegram's UTF-16 limit even for emoji.
         chunks = [body[i : i + 1800] for i in range(0, len(body), 1800)] if full_text else [""]
         chunks = chunks or [""]
@@ -208,12 +213,18 @@ class NotificationWorker:
             except (OSError, FilesystemError, TypeError):
                 return "text", "⚠️ Сохранённый файл недоступен.", expires_at
             return item["kind"], path, expires_at
-        title = "🗑 Сообщение удалено" if row["kind"] == "delete" else "✏️ Сообщение изменено"
+        title = {
+            "delete": "🗑 Сообщение удалено",
+            "view_once": "🔥 Одноразовое вложение сохранено",
+        }.get(row["kind"], "✏️ Сообщение изменено")
         label = scope["display_name"] or "Личный чат"
         timestamp = row["source_at"] if row["kind"] == "edit" else row["created_at"]
         event_time = datetime.fromtimestamp(timestamp, UTC).strftime("%d.%m.%Y %H:%M UTC")
         header = f"{title} · {event_time}\nЧат: {label}"
         content = chunks[part] if full_text else "Содержимое скрыто настройками уведомлений."
+        if not full_text and row["kind"] == "view_once" and notes:
+            # The hidden attachment itself follows; name it so the file is expected.
+            content += "\n\n" + "\n\n".join(notes)
         suffix = f"\n\nЧасть {part + 1}/{len(chunks)}" if len(chunks) > 1 else ""
         return "text", f"{header}\n\n{content}{suffix}", expires_at
 
