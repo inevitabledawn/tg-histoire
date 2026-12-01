@@ -172,6 +172,10 @@ age, owner/bot identity and selected scopes before deliberately switching the da
 Old backups can reintroduce purged content. Resume explicitly with `/chats resume all`.
 Tokens and keys are excluded; provision the token separately for the same bot identity.
 
+Deployment of this public source uses a private companion repository with an SSH workflow:
+manual dispatch, a green-CI gate, an encrypted pre-deploy backup, a health gate, and automatic
+source/container rollback. Its secrets and server paths stay out of this repository.
+
 Before upgrading, stop and take a tested encrypted backup. Keep the old image and volume
 until the new image's status and a recovery rehearsal pass. Unknown newer schema versions
 are rejected; do not downgrade an existing database. The current schema is version 8. Version 8
