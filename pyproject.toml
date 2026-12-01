@@ -19,7 +19,7 @@ classifiers = [
     "Topic :: Communications :: Chat",
 ]
 requires-python = ">=3.13,<3.14"
-dependencies = ["aiogram==3.31.0"]
+dependencies = ["aiogram==3.34.0"]
 
 [project.urls]
 Repository = "https://github.com/inevitabledawn/tg-histoire"
