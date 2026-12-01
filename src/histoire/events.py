@@ -27,6 +27,7 @@ class CapturedMedia:
     created_at: int
     media: tuple[MediaAttachment, ...] = field(repr=False)
     caption: str | None = field(default=None, repr=False)
+    sender_id: int | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)

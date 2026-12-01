@@ -157,7 +157,11 @@ def _capture(message: Message) -> CapturedMedia | None:
         return None
     try:
         return CapturedMedia(
-            _integer(original.message_id), _timestamp(original.date), media, original.caption
+            _integer(original.message_id),
+            _timestamp(original.date),
+            media,
+            original.caption,
+            original.from_user.id if original.from_user else None,
         )
     except (AttributeError, TypeError, ValueError, OverflowError):
         return None
