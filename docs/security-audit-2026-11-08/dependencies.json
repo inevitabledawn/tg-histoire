@@ -1,0 +1,194 @@
+[
+  {
+    "name": "aiofiles",
+    "version": "25.1.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "aiogram",
+    "version": "3.31.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "aiohappyeyeballs",
+    "version": "2.7.1",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "aiohttp",
+    "version": "3.14.5",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "aiosignal",
+    "version": "1.4.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "annotated-types",
+    "version": "0.8.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "ast-serialize",
+    "version": "0.13.1",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "attrs",
+    "version": "26.1.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "certifi",
+    "version": "2026.10.23",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "colorama",
+    "version": "0.4.6",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "frozenlist",
+    "version": "1.8.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "idna",
+    "version": "3.20",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "iniconfig",
+    "version": "2.3.1",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "librt",
+    "version": "0.16.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "magic-filter",
+    "version": "1.0.12",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "multidict",
+    "version": "7.2.1",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "mypy",
+    "version": "2.4.1",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "mypy-extensions",
+    "version": "1.2.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "packaging",
+    "version": "26.3",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "pathspec",
+    "version": "1.1.1",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "pluggy",
+    "version": "1.7.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "propcache",
+    "version": "0.5.4",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "pydantic",
+    "version": "2.13.5",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "pydantic-core",
+    "version": "2.46.5",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "pygments",
+    "version": "2.21.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "pytest",
+    "version": "9.2.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "ruff",
+    "version": "0.17.3",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "typing-extensions",
+    "version": "4.16.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "typing-inspection",
+    "version": "0.4.4",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "yarl",
+    "version": "1.25.1",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "hatchling",
+    "version": "1.33.0",
+    "status": "checked",
+    "advisories": []
+  },
+  {
+    "name": "uv",
+    "version": "0.13.4",
+    "status": "checked",
+    "advisories": []
+  }
+]

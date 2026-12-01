@@ -6,7 +6,9 @@ private operator records outside the public repository.
 
 ## Installation boundaries
 
-Use one Linux host and one bot process per owner. Follow [installation](operations.md) first.
+Use one Linux host with an explicitly configured owner or allowlist of your own accounts.
+Multi-account mode shares one bot and process, with one archive per owner; see
+[multi-account operations](multi-account.md). Follow [installation](operations.md) first.
 The container runs as UID/GID 10001 with a read-only root and no published application ports.
 Keep the data directory private and provision the token separately. Pin the built image digest
 in the server's private `.env`; never store credentials in the image or Compose arguments.
@@ -40,6 +42,11 @@ trusted administrator may modify them. `health.py` expects a private `monitor.js
 `project` key and uses the VM's metadata identity. Do not copy a personal cloud login onto the VM.
 
 Grant only the required bucket-scoped creation/read/list permissions and metric-write access.
+Default-deny inbound traffic for the selected host; on GCP, allow SSH only through IAP
+with higher-priority targeted rules. Check effective rules: a broad default-network SSH
+allow rule can defeat the intent of a narrower allow rule. Never expose the archive or
+Docker socket over a public port.
+
 Configure bucket retention/lifecycle, network ingress, external absence alerts and notification
 channels for the actual deployment. Validate effective permissions and test alert delivery.
 The checked-in scripts do not provision those resources or enforce a cloud spending cap.

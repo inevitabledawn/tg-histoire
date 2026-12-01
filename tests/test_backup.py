@@ -92,7 +92,7 @@ def test_restore_validation_has_a_deadline(tmp_path: Path, monkeypatch: pytest.M
         backup._prepare_restore(
             tmp_path,
             {
-                "identity": {"singleton": 1, "owner_id": 1, "bot_id": 2, "schema_version": 5},
+                "identity": {"singleton": 1, "owner_id": 1, "bot_id": 2, "schema_version": 7},
                 "files": {"archive.db": {}},
             },
         )
@@ -192,7 +192,7 @@ def test_backup_rejects_unrestorable_file_count(
     assert not output.exists()
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6, 7, 8])
 def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int) -> None:
     from histoire.__main__ import local_status
     from histoire.backup import _prepare_restore
@@ -207,14 +207,25 @@ def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int
         db.execute(f"PRAGMA user_version={version}")
         if version >= 4:
             db.execute("INSERT INTO capture_policy VALUES(1,100,0)")
-        db.execute("INSERT INTO installation VALUES(1,1,2,?)", (version,))
-        db.execute("INSERT INTO settings VALUES(1,30,'full_text',1,1,0)")
+        db.execute(
+            "INSERT INTO installation(singleton,owner_id,bot_id,schema_version) "
+            "VALUES(1,1,2,?)",
+            (version,),
+        )
+        db.execute(
+            "INSERT INTO settings(singleton,retention_days,notification_mode,media_enabled,"
+            "notification_chat_id,missed_notifications) VALUES(1,30,'full_text',1,1,0)"
+        )
         db.execute("INSERT INTO connections VALUES('c',1,1,100)")
         db.execute(
             "INSERT INTO chats(connection_id,chat_id,selected,paused,observed_at,capture_start,"
             "generation) VALUES('c',10,1,0,100,100,1)"
         )
-        db.execute("INSERT INTO messages VALUES('c',10,7,100,100,NULL,0,11,100,11)")
+        db.execute(
+            "INSERT INTO messages(connection_id,chat_id,message_id,created_at,first_seen_at,"
+            "deleted_at,original_missing,current_revision_id,current_source_at,current_order) "
+            "VALUES('c',10,7,100,100,NULL,0,11,100,11)"
+        )
         db.execute("INSERT INTO revisions VALUES(11,'c',10,7,12,100,'edit','text',NULL,NULL)")
         db.execute(
             "INSERT INTO notifications(id,connection_id,chat_id,message_id,revision_id,kind,"
@@ -223,6 +234,12 @@ def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int
         )
         if version >= 2:
             db.execute("UPDATE notifications SET next_part=3")
+            db.execute(
+                "INSERT INTO media(revision_id,attachment_index,connection_id,chat_id,"
+                "message_id,generation,kind,file_id,expected_size,state,next_attempt_at) "
+                "VALUES(11,0,'c',10,7,1,?, 'synthetic-file',4,'pending',100)",
+                ("sticker" if version >= 7 else "document",),
+            )
         db.row_factory = sqlite3.Row
         identity = dict(db.execute("SELECT * FROM installation").fetchone())
     _prepare_restore(directory, {"identity": identity, "files": {"archive.db": {}}})
@@ -232,6 +249,10 @@ def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int
         assert db.execute("SELECT state FROM notifications").fetchone()[0] == "cancelled"
         if version >= 2:
             assert db.execute("SELECT next_part FROM notifications").fetchone()[0] == 3
+            assert db.execute("SELECT kind,state FROM media").fetchone() == (
+                "sticker" if version >= 7 else "document",
+                "cancelled",
+            )
     status, _ = local_status(Config(tmp_path / "token", 1, directory))
     assert status["schema_version"] == version
 
@@ -240,7 +261,7 @@ def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int
     async def start_restored() -> None:
         async with Storage(directory / "archive.db", 1, 2) as store:
             assert (
-                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 6
+                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 8
             )
             row = await store.call(
                 lambda: store.db.execute("SELECT state,next_part FROM notifications").fetchone()
@@ -276,7 +297,7 @@ def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int
     asyncio.run(start_restored())
 
 
-@pytest.mark.parametrize("version", [0, 7])
+@pytest.mark.parametrize("version", [0, 9])
 def test_backup_restore_rejects_unknown_schema(tmp_path: Path, version: int) -> None:
     from histoire.backup import _prepare_restore
 

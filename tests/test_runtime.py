@@ -161,3 +161,28 @@ def test_offline_cli_does_not_import_network_stack() -> None:
         text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_multi_status_checks_every_account_without_token(tmp_path, monkeypatch, capsys):
+    from histoire.__main__ import main
+    from histoire.storage import Storage
+
+    config = tmp_path / "multi.toml"
+    config.write_text(
+        'owner_ids=[1,2,3]\ntoken_file="missing"\ndata_dir="data"\nfree_space_reserve_bytes=1\n'
+    )
+
+    async def initialize():
+        for owner in (1, 2, 3):
+            directory = tmp_path / "data" / "accounts" / str(owner)
+            async with Storage(directory / "archive.db", owner, 99):
+                pass
+            write_health(directory, {"state": "running", "last_poll_at": int(time.time())})
+
+    asyncio.run(initialize())
+    monkeypatch.setattr("sys.argv", ["histoire", "status-multi", "--config", str(config)])
+    assert main() == 0
+    assert len(json.loads(capsys.readouterr().out)["accounts"]) == 3
+    write_health(tmp_path / "data/accounts/3", {"state": "stopped"})
+    assert main() == 1
+    assert json.loads(capsys.readouterr().out)["accounts"][2]["state"] == "stopped"

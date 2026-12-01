@@ -6,6 +6,16 @@ secrets/
 config.local.*
 *.session
 *.session-journal
+*.session-*
+*.age
+*.agekey
+*.key
+*.pem
+*.p12
+*.pfx
+age-identity*.txt
+credentials*.json
+service-account*.json
 
 # Private archive data and backups
 data/
@@ -39,3 +49,6 @@ build/
 .DS_Store
 .idea/
 .vscode/
+
+# Local brand candidates
+assets/branding/

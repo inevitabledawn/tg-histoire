@@ -4,6 +4,7 @@
 import json
 import subprocess
 import time
+import tomllib
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,6 +19,8 @@ def main() -> None:
     with urllib.request.urlopen(request, timeout=10) as response:
         token = json.load(response)["access_token"]
     project = json.loads((root / "monitor.json").read_text())["project"]
+    config_path = root / "config.toml"
+    multi = config_path.is_file() and "owner_ids" in tomllib.loads(config_path.read_text())
     try:
         result = subprocess.run(
             [
@@ -27,7 +30,7 @@ def main() -> None:
                 "-T",
                 "histoire",
                 "histoire",
-                "status",
+                "status-multi" if multi else "status",
                 "--config",
                 "/config/config.toml",
             ],

@@ -21,8 +21,8 @@ from .events import ConnectionEvent, ControlEvent, DeletionEvent, IgnoredEvent, 
 from .filesystem import private_directory
 
 T = TypeVar("T")
-SCHEMA_VERSION = 6
-SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6)
+SCHEMA_VERSION = 8
+SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
 
 
 class StorageError(RuntimeError):
@@ -401,24 +401,57 @@ class Storage:
         event: Any,
         now: int,
         command: Callable[["Storage", ControlEvent, int], Any] | None = None,
+        *,
+        verified_connection: ConnectionEvent | None = None,
     ) -> ApplyResult:
         """Commit one normalized event and its receipt, or roll back both.
 
         ``command(store, event, now)`` executes atomically for authorized controls;
-        its return value is ephemeral and never stored in the receipt.
+        its return value is ephemeral and never stored in the receipt. A verified
+        connection supplies fresh state without changing the original receipt identity.
         """
+
+        if verified_connection is not None and (
+            not isinstance(event, ConnectionEvent)
+            or verified_connection.connection_id != event.connection_id
+            or verified_connection.update_id != event.update_id
+        ):
+            raise StorageError("verified_connection_identity_mismatch")
 
         def commit(db: sqlite3.Connection) -> ApplyResult:
             identity = event.identity()
             receipt = db.execute(
-                "SELECT identity FROM receipts WHERE bot_id=? AND update_id=?",
+                "SELECT identity,event_type,outcome,reason FROM receipts "
+                "WHERE bot_id=? AND update_id=?",
                 (self.bot_id, event.update_id),
             ).fetchone()
             if receipt:
                 if receipt["identity"] != identity:
-                    raise IdentityConflict("update_identity_conflict")
+                    legacy_connection = (
+                        verified_connection is not None
+                        and isinstance(event, ConnectionEvent)
+                        and event.owner_id == self.owner_id
+                        and receipt["event_type"] == "IgnoredEvent"
+                        and receipt["outcome"] == "ignored"
+                        and receipt["reason"] == "unsupported_event"
+                        and receipt["identity"]
+                        == IgnoredEvent(event.update_id, "connection_verified").identity()
+                        and db.execute(
+                            "SELECT 1 FROM connections WHERE connection_id=? AND owner_id=?",
+                            (event.connection_id, self.owner_id),
+                        ).fetchone()
+                        is not None
+                    )
+                    if not legacy_connection:
+                        raise IdentityConflict("update_identity_conflict")
+                    # Only the old prototype's exact marker is upgraded, after verification.
+                    db.execute(
+                        "UPDATE receipts SET identity=?,event_type='ConnectionEvent' "
+                        "WHERE bot_id=? AND update_id=?",
+                        (identity, self.bot_id, event.update_id),
+                    )
                 return ApplyResult("duplicate")
-            result = self._apply_event(event, now, command)
+            result = self._apply_event(verified_connection or event, now, command)
             db.execute(
                 "INSERT INTO receipts VALUES(?,?,?,?,?,?,?)",
                 (
@@ -540,11 +573,12 @@ class Storage:
             return
         self.db.execute(
             "INSERT INTO messages(connection_id,chat_id,message_id,created_at,first_seen"
-            "_at,original_missing) VALUES(?,?,?,?,?,?) ON CONFLICT(connection_id,chat_id"
+            "_at,original_missing,sender_id) VALUES(?,?,?,?,?,?,?) "
+            "ON CONFLICT(connection_id,chat_id"
             ",message_id) DO UPDATE SET created_at=COALESCE(messages.created_at,excluded"
             ".created_at),original_missing=MIN(messages.original_missing,excluded.origin"
-            "al_missing)",
-            (*key, event.created_at, now, int(event.edited)),
+            "al_missing),sender_id=COALESCE(messages.sender_id,excluded.sender_id)",
+            (*key, event.created_at, now, int(event.edited), event.sender_id),
         )
         revision_id = self.db.execute(
             "INSERT INTO revisions(connection_id,chat_id,message_id,update_id,source_at,"
@@ -587,9 +621,14 @@ class Storage:
         urgent: int,
     ) -> None:
         for index, attachment in enumerate(media):
-            if attachment.kind not in ("photo", "video", "video_note", "voice", "document") or (
-                attachment.expected_size is not None and attachment.expected_size < 0
-            ):
+            if attachment.kind not in (
+                "photo",
+                "video",
+                "video_note",
+                "voice",
+                "document",
+                "sticker",
+            ) or (attachment.expected_size is not None and attachment.expected_size < 0):
                 raise StorageError("invalid_media_metadata")
             pending = self.db.execute(
                 "SELECT count(*) FROM media WHERE state IN ('pending','downloading')"
@@ -696,6 +735,10 @@ class Storage:
                 old is not None
                 and old["deleted_at"] is None
                 and old["current_revision_id"] is not None
+                and (
+                    old["sender_id"] != self.owner_id
+                    or self.db.execute("SELECT notify_own_deletions FROM settings").fetchone()[0]
+                )
             ):
                 self._notify(event, scope, "delete", old["current_revision_id"], now, message_id)
 

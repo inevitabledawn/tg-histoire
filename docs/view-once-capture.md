@@ -42,7 +42,7 @@ Order matters: open the message first and Telegram deletes it, so later replies 
 `tests/test_telegram.py::test_view_once_original_is_captured_from_reply` and
 `tests/test_storage.py::test_reply_capture_attaches_hidden_media_to_original_once` lock the
 normalization and storage contract. `tests/test_storage.py` migration and `tests/test_backup.py`
-cases cover the `urgent` column and schema 6.
+cases cover the `urgent` column and schema 8.
 
 ## If it breaks
 

@@ -174,11 +174,14 @@ Tokens and keys are excluded; provision the token separately for the same bot id
 
 Before upgrading, stop and take a tested encrypted backup. Keep the old image and volume
 until the new image's status and a recovery rehearsal pass. Unknown newer schema versions
-are rejected; do not downgrade an existing database. The current schema is version 6. Version 6
-adds priority download of view-once media captured from replies. Version 5 allows indefinite
-retention (zero days). Version 4 adds durable automatic capture policy; version 3 adds scoped chat display labels. Upgrading from version 1 preserves archive rows and
+are rejected; do not downgrade an existing database. The current schema is version 8. Version 8
+adds priority download of view-once media captured from replies. Version 7 adds stickers and
+preserves the media sequence high-water mark. Version 6 records senders for new messages and
+adds per-account own-message deletion notification preferences. Version 5 allows indefinite
+retention (zero days). Version 4 adds durable automatic capture policy; version 3 adds scoped
+chat display labels. Upgrading from version 1 preserves archive rows and
 adds video notes plus persisted notification delivery progress. Migration failures roll back
-to the prior schema. Restore accepts v1/v2/v3/v4/v5/v6 snapshots; a restored v1 archive migrates on
+to the prior schema. Restore accepts v1-v8 snapshots; a restored v1 archive migrates on
 its next startup.
 
 Full uninstall requires stopping the service and deliberately removing the data volume,
@@ -186,6 +189,19 @@ configuration, secrets, backups and snapshots as appropriate. `docker compose do
 keeps the named volume. No destructive uninstall command is automated here.
 
 ## Verification boundary
+
+The Docker image pins Debian's SQLite package to `3.54.1-2` to cover fixes not yet
+available in Debian 13. A separate build stage downloads that package using signed Debian
+indexes; the runtime has no sid repository enabled. This override needs maintenance: when
+updating it or the base-image digest, run the container test, backup/restore tests and an
+image vulnerability scan on each deployed architecture. A missing pinned package must fail
+the build rather than fall back to an older version. Direct host installations must update
+their own SQLite library; installing the Histoire Python package does not do that.
+
+Keep the supplied nonroot user, read-only root, dropped capabilities and no-new-privileges
+settings. The image removes unused mount/nsenter/infocmp commands and SUID/SGID bits, but
+some system libraries remain subject to conditional mitigations rather than upstream fixes.
+See the [per-CVE assessment](security-release-review-2026-11-08.md#follow-up-individual-assessment-and-remediation).
 
 See [implementation acceptance](implementation-status.md) for current checks and limits.
 Tests use synthetic content and fake Telegram transports. No real Telegram send or account

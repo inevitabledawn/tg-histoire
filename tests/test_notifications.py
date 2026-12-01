@@ -355,9 +355,10 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Сохранённое содержимое:\nafter", self.transport.sent[1][1])
         self.assertNotIn("job", self.transport.sent[1][1])
 
-    async def enqueue_deleted_media(self, kind="video_note", ready=True):
+    async def enqueue_deleted_media(self, kind="video_note", ready=True, media_enabled=True):
         await self.store.call(
-            self.store.transaction, lambda db: self.store.update_settings(media_enabled=True)
+            self.store.transaction,
+            lambda db: self.store.update_settings(media_enabled=media_enabled),
         )
         await self.store.call(
             self.store.apply,
@@ -366,7 +367,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             ),
             100,
         )
-        if ready:
+        if ready and media_enabled:
             directory = self.store.path.parent / "media"
             directory.mkdir(exist_ok=True)
             (directory / "abc").write_bytes(b"saved attachment")
@@ -376,6 +377,33 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 )
             )
         await self.store.call(self.store.apply, DeletionEvent(2, "a", 10, (50,)), 101)
+
+    async def test_deleted_sticker_is_archived_and_delivered(self):
+        await self.enqueue_deleted_media(kind="sticker")
+        await self.worker.run_once(102)
+        self.assertIn("стикер", self.transport.sent[0][1])
+        self.assertEqual(self.transport.sent_media, [(1, "sticker", b"saved attachment")])
+        self.assertEqual((await self.sql("SELECT state FROM notifications"))[0]["state"], "sent")
+
+    async def test_deleted_sticker_with_media_disabled_is_reported_not_sent(self):
+        await self.enqueue_deleted_media(kind="sticker", media_enabled=False)
+        await self.worker.run_once(102)
+        self.assertIn("Медиа: стикер — не сохранено", self.transport.sent[0][1])
+        self.assertEqual(self.transport.sent_media, [])
+        self.assertEqual((await self.sql("SELECT state FROM media"))[0]["state"], "disabled")
+
+    async def test_deleted_sticker_in_event_only_mode_is_not_disclosed(self):
+        await self.store.call(
+            self.store.transaction,
+            lambda db: self.store.update_settings(notification_mode="event_only"),
+        )
+        await self.enqueue_deleted_media(kind="sticker")
+        await self.worker.run_once(102)
+        self.assertIn(
+            "Содержимое скрыто настройками уведомлений.", self.transport.sent[0][1]
+        )
+        self.assertNotIn("стикер", self.transport.sent[0][1])
+        self.assertEqual(self.transport.sent_media, [])
 
     async def test_deleted_media_sent_and_retry_resumes_after_text(self):
         await self.enqueue_deleted_media()

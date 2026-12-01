@@ -1,5 +1,5 @@
-ALTER TABLE media ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0 CHECK(urgent IN (0,1));
--- View-once capture priority; see docs/view-once-capture.md.
+ALTER TABLE messages ADD COLUMN sender_id INTEGER;
+ALTER TABLE settings ADD COLUMN notify_own_deletions INTEGER NOT NULL DEFAULT 1 CHECK(notify_own_deletions IN (0,1));
 
 CREATE TABLE installation_v6 (
     singleton INTEGER PRIMARY KEY CHECK(singleton = 1),

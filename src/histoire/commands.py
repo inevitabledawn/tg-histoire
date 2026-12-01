@@ -1,18 +1,55 @@
 """Owner commands executed inside the update transaction."""
 
+from dataclasses import replace
+
+from histoire.access import is_owner_control
 from histoire.archive import ArchiveDocument, archive_command
 from histoire.config import Config
 from histoire.events import ControlEvent
 from histoire.maintenance import confirm_purge, request_purge
 from histoire.quota import usage
+from histoire.settings_menu import TITLES, SettingsMenu, settings_menu, valid_value
 from histoire.storage import Storage, StorageError
 
 
 def handle_command(
     storage: Storage, event: ControlEvent, now: int, *, config: Config | None = None
-) -> str | ArchiveDocument:
+) -> str | ArchiveDocument | SettingsMenu:
+    if not is_owner_control(event, storage.owner_id):
+        return "Недоступно."
     db = storage.db
     if event.callback_data is not None:
+        if event.callback_data.startswith("settings:"):
+            parts = event.callback_data.split(":")
+            if (
+                len(event.callback_data.encode()) > 64
+                or not event.callback_id
+                or event.source_message_id is None
+                or event.source_message_id <= 0
+                or len(parts) not in (4, 5)
+                or parts[1] != str(storage.owner_id)
+            ):
+                return "Недействительная кнопка. Откройте /settings."
+            if len(parts) == 4 and parts[2] == "view" and parts[3] in ("home", *TITLES):
+                return settings_menu(storage, parts[3])
+            if len(parts) == 5 and valid_value(parts[3], parts[4]):
+                action, section, value = parts[2:]
+                if action == "confirm" and section == "retention" and value != "forever":
+                    return settings_menu(storage, section, confirm=value)
+                if action == "set":
+                    handle_command(
+                        storage,
+                        replace(
+                            event,
+                            callback_data=None,
+                            callback_id=None,
+                            text=f"/settings {section} {value}",
+                        ),
+                        now,
+                        config=config,
+                    )
+                    return settings_menu(storage, section)
+            return "Недействительная кнопка. Откройте /settings."
         if not event.callback_data.startswith("purge:"):
             return "Недействительное подтверждение."
         operation = confirm_purge(db, event.callback_data[6:], storage.owner_id, now)
@@ -60,7 +97,7 @@ def handle_command(
             f"Архив: {counts['messages']}; версии: {counts['revisions']}. "
             f"Чатов на паузе: {paused}; очисток: {purge}; ошибок доставки: {failed}."
         )
-    if command == "/settings":
+    if command in ("/settings", "/menu"):
         if args:
             try:
                 if (
@@ -73,6 +110,18 @@ def handle_command(
                         db.execute(
                             "UPDATE notifications SET state='cancelled' "
                             "WHERE state IN ('pending','sending')"
+                        )
+                elif len(args) == 2 and args[0] == "own_deletions" and args[1] in ("on", "off"):
+                    db.execute("UPDATE settings SET notify_own_deletions=?", (args[1] == "on",))
+                    if args[1] == "off":
+                        db.execute(
+                            "UPDATE notifications SET state='cancelled' "
+                            "WHERE kind='delete' AND state IN ('pending','sending') "
+                            "AND EXISTS (SELECT 1 FROM messages m WHERE "
+                            "m.connection_id=notifications.connection_id AND "
+                            "m.chat_id=notifications.chat_id AND "
+                            "m.message_id=notifications.message_id AND m.sender_id=?)",
+                            (storage.owner_id,),
                         )
                 elif len(args) == 2 and args[0] == "media" and args[1] in ("on", "off"):
                     db.execute("UPDATE settings SET media_enabled=?", (args[1] == "on",))
@@ -90,14 +139,7 @@ def handle_command(
                     return "Неверная настройка."
             except (ValueError, OverflowError):
                 return "Неверная настройка."
-        row = db.execute("SELECT * FROM settings").fetchone()
-        retention = f"{row['retention_days']} дней" if row["retention_days"] else "бессрочно"
-        return (
-            f"Уведомления: {row['notification_mode']}; медиа: {bool(row['media_enabled'])}; "
-            f"хранение: {retention}.\n"
-            "/settings notifications off|event_only|full_text\n"
-            "/settings media on|off\n/settings retention DAYS|forever"
-        )
+        return settings_menu(storage)
     if command == "/chats":
         if args:
             try:

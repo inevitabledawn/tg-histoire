@@ -1,12 +1,17 @@
-# Agent notes
+# l'histoire project instructions
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. Python 3.13 with uv; the
-checks are `uv run --locked pytest -ra`, `uv run --locked ruff check .` and
-`uv run --locked mypy`.
+Read `PROJECT_CONTEXT.md` in the repository root at the start of every session and before delegating work. It describes the product, source map, privacy boundaries, current implementation state and verification requirements. Check source and Git status before relying on its snapshot.
+
+Follow the session/global engineering agreements. Preserve all existing dirty and untracked changes. Read only task-relevant files; never expose tokens, private correspondence, credentials or live archive data. Use Russian with the user and English in code and technical artifacts.
+
+After material architecture changes or completion of the active task, update the relevant facts and evidence in `PROJECT_CONTEXT.md`. Keep assumptions, synthetic checks, live proof and pending work distinct. Delegated workers must read this document and the context before implementation; their results require coordinator verification.
+
+Local checks are `uv run --locked pytest -ra`, `uv run --locked ruff check .` and
+`uv run --locked mypy`; read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## Protected: view-once (self-destructing) capture — TOS gray zone
 
-Telegram does not hand self-destructing media to a business bot. Histoire saves it only when
+Telegram does not hand self-destructing media to a business bot. l'histoire saves it only when
 the owner replies to the message before opening it: the reply re-delivers the hidden media in
 `reply_to_message`. This relies on Telegram behavior that the Bot API documents only in
 passing, so the feature is deliberately small and inert.

@@ -7,12 +7,13 @@ import os
 import sqlite3
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
 from histoire.backup import BackupError, create_backup, restore_backup
-from histoire.config import Config, ConfigError, load_config
-from histoire.filesystem import FilesystemError, installation_lock
+from histoire.config import Config, ConfigError, load_config, load_multi_config
+from histoire.filesystem import FilesystemError, installation_lock, private_directory
 from histoire.quota import pressure, usage
 from histoire.storage import SUPPORTED_SCHEMA_VERSIONS, StorageError
 
@@ -88,7 +89,7 @@ def local_status(config: Config) -> tuple[dict[str, Any], bool]:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="histoire")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("run", "status", "backup"):
+    for name in ("run", "run-multi", "status", "status-multi", "backup"):
         command = commands.add_parser(name)
         command.add_argument("--config", type=Path, required=True)
         if name == "backup":
@@ -107,6 +108,24 @@ def main() -> int:
                 args.archive, args.destination, args.identity_file, max_bytes=args.max_bytes
             )
             print("Restored; review paused scopes before resuming capture.")
+            return 0
+        if args.command == "status-multi":
+            _, configs = load_multi_config(args.config)
+            results = [local_status(config) for config in configs]
+            print(json.dumps({"accounts": [status for status, _ in results]}, sort_keys=True))
+            return 0 if all(healthy for _, healthy in results) else 1
+        if args.command == "run-multi":
+            from histoire.runtime import run_accounts
+
+            root, configs = load_multi_config(args.config)
+            with ExitStack() as stack:
+                stack.enter_context(installation_lock(root))
+                if (root / "archive.db").exists():
+                    raise ConfigError("Multi-account mode requires a separate data root")
+                private_directory(root / "accounts")
+                for account_config in configs:
+                    stack.enter_context(installation_lock(account_config.data_dir))
+                asyncio.run(run_accounts(configs))
             return 0
         config = load_config(args.config)
         if args.command == "status":

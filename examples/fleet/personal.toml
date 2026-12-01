@@ -1,0 +1,6 @@
+owner_id = 123456789
+token_file = "personal.token"
+data_dir = "personal-data"
+retention_days = 30
+notification_mode = "event_only"
+media_enabled = false

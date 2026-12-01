@@ -49,6 +49,6 @@ def test_owner_can_choose_forever_and_return_to_finite_retention(tmp_path: Path)
                     == expected
                 )
                 if expected == 0:
-                    assert "бессрочно" in result.command_result
+                    assert "бессрочно" in result.command_result.text
 
     asyncio.run(scenario())

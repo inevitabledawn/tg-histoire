@@ -59,6 +59,46 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             update, connection, chat, message, created, source, edited, text, media=media
         )
 
+    async def test_own_deletion_setting_filters_only_known_owner_messages(self):
+        from histoire.commands import handle_command
+
+        await self.select()
+        await self.store.call(
+            self.store.transaction, lambda db: self.store.update_settings(notification_chat_id=1)
+        )
+        for number, sender in ((1, 1), (2, 99), (3, None)):
+            await self.store.call(
+                self.store.apply,
+                MessageEvent(number, "a", 10, number, 100, 100, text="test", sender_id=sender),
+                100,
+            )
+        await self.store.call(self.store.apply, DeletionEvent(4, "a", 10, (1, 2, 3)), 101)
+        self.assertEqual(len(await self.sql("SELECT * FROM notifications")), 3)
+        await self.store.call(
+            self.store.transaction,
+            lambda db: handle_command(
+                self.store, ControlEvent(5, 1, 1, "private", "/settings own_deletions off"), 102
+            ),
+        )
+        self.assertEqual(
+            await self.sql("SELECT message_id FROM notifications WHERE state='cancelled'"),
+            [{"message_id": 1}],
+        )
+        for number, sender in ((6, 1), (7, 99), (8, None)):
+            await self.store.call(
+                self.store.apply,
+                MessageEvent(number, "a", 10, number, 103, 103, text="test", sender_id=sender),
+                103,
+            )
+        await self.store.call(self.store.apply, DeletionEvent(9, "a", 10, (6, 7, 8)), 104)
+        self.assertEqual(
+            await self.sql("SELECT message_id FROM notifications WHERE update_id=9"),
+            [{"message_id": 7}, {"message_id": 8}],
+        )
+        self.assertEqual(
+            len(await self.sql("SELECT * FROM messages WHERE deleted_at IS NOT NULL")), 6
+        )
+
     async def test_owner_edits_are_excluded_from_archive(self):
         await self.select()
         await self.store.call(
@@ -152,6 +192,34 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             await self.store.call(self.store.apply, self.message(media=(bad,)), 101)
         self.assertEqual(await self.sql("SELECT * FROM messages"), [])
         self.assertEqual(await self.sql("SELECT * FROM receipts"), [])
+
+    async def test_sticker_attachment_is_archived_with_media_settings(self):
+        await self.select()
+        sticker = MediaAttachment(
+            "sticker", "private-sticker-file", file_unique_id="unique", expected_size=2048
+        )
+        result = await self.store.call(self.store.apply, self.message(1, media=(sticker,)), 101)
+        self.assertEqual(result.outcome, "applied")
+        self.assertEqual(
+            await self.sql("SELECT kind,state,expected_size FROM media"),
+            [{"kind": "sticker", "state": "disabled", "expected_size": 2048}],
+        )
+        await self.store.call(
+            self.store.transaction, lambda db: self.store.update_settings(media_enabled=True)
+        )
+        await self.store.call(
+            self.store.apply, self.message(2, message=2, media=(sticker,)), 102
+        )
+        self.assertEqual(
+            (await self.sql("SELECT kind,state FROM media ORDER BY id"))[-1],
+            {"kind": "sticker", "state": "pending"},
+        )
+        with self.assertRaisesRegex(StorageError, "invalid_media_metadata"):
+            await self.store.call(
+                self.store.apply,
+                self.message(3, message=3, media=(MediaAttachment("animation", "file"),)),
+                103,
+            )
 
     async def test_edit_before_original_and_source_order_ignores_update_id(self):
         await self.select()
@@ -333,7 +401,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
                     "INSERT INTO chats(connection_id,chat_id,observed_at) VALUES('missing',10,1)"
                 ),
             )
-        await self.store.call(lambda: self.store.db.execute("PRAGMA user_version=7"))
+        await self.store.call(lambda: self.store.db.execute("PRAGMA user_version=9"))
         await self.store.close()
         self.store = Storage(self.path, 1, 2)
         with self.assertRaisesRegex(StorageError, "unsupported_schema_version"):
@@ -388,6 +456,25 @@ def create_v1_database(path: Path) -> dict[str, list[dict]]:
         return {name: [dict(row) for row in db.execute(f"SELECT * FROM {name}")] for name in names}
 
 
+def create_v6_database(path: Path) -> None:
+    """Upgrade the populated v1 fixture through the immutable v2-v6 migrations."""
+    create_v1_database(path)
+    migrations = Path(__file__).parents[1] / "src/histoire/migrations"
+    with sqlite3.connect(path) as db:
+        for target in range(2, 7):
+            db.executescript(next(migrations.glob(f"{target:03d}_*.sql")).read_text())
+        db.execute("PRAGMA user_version=6")
+
+
+def create_v7_database(path: Path) -> None:
+    """Upgrade the populated v1 fixture through the immutable v2-v7 migrations."""
+    create_v6_database(path)
+    migrations = Path(__file__).parents[1] / "src/histoire/migrations"
+    with sqlite3.connect(path) as db:
+        db.executescript(next(migrations.glob("007_*.sql")).read_text())
+        db.execute("PRAGMA user_version=7")
+
+
 class MigrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_v1_rows_and_foreign_keys_survive_current_upgrade(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -397,12 +484,16 @@ class MigrationTests(unittest.IsolatedAsyncioTestCase):
 
                 def check():
                     db = store.db
-                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 6)
+                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 8)
                     self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
                     for table, rows in before.items():
                         expected = [dict(row) for row in rows]
                         if table == "installation":
-                            expected[0]["schema_version"] = 6
+                            expected[0]["schema_version"] = 8
+                        if table == "settings":
+                            expected[0]["notify_own_deletions"] = 1
+                        if table == "messages":
+                            expected[0]["sender_id"] = None
                         if table == "chats":
                             expected[0]["display_name"] = None
                         if table == "notifications":
@@ -446,44 +537,212 @@ class MigrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_failed_current_upgrade_rolls_back_entire_migration(self):
         from unittest.mock import patch
 
+        for failed_migration in ("006_", "007_", "008_"):
+            with (
+                self.subTest(failed_migration=failed_migration),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                path = Path(temporary) / "archive.db"
+                before = create_v1_database(path)
+                original = Path.read_text
+
+                def broken_migration(
+                    path, *args, _failed=failed_migration, _original=original, **kwargs
+                ):
+                    script = _original(path, *args, **kwargs)
+                    return (
+                        script + "\nSELECT * FROM migration_failure;"
+                        if path.name.startswith(_failed)
+                        else script
+                    )
+
+                store = Storage(path, 1, 2)
+                try:
+                    with patch.object(Path, "read_text", broken_migration):
+                        with self.assertRaises(sqlite3.OperationalError):
+                            await store.open()
+                finally:
+                    await store.close()
+                with sqlite3.connect(path) as db:
+                    db.row_factory = sqlite3.Row
+                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+                    self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+                    for table, expected in before.items():
+                        self.assertEqual(
+                            [dict(row) for row in db.execute(f"SELECT * FROM {table}")], expected
+                        )
+                    self.assertNotIn(
+                        "next_part",
+                        {r["name"] for r in db.execute("PRAGMA table_info(notifications)")},
+                    )
+                    media_sql = db.execute(
+                        "SELECT sql FROM sqlite_schema WHERE type='table' AND name='media'"
+                    ).fetchone()["sql"]
+                    self.assertNotIn("sticker", media_sql)
+                async with Storage(path, 1, 2) as recovered:
+                    self.assertEqual(
+                        await recovered.call(
+                            lambda: recovered.db.execute("PRAGMA user_version").fetchone()[0]
+                        ),
+                        8,
+                    )
+
+    async def test_v6_to_v7_preserves_populated_media_and_accepts_sticker(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "archive.db"
-            before = create_v1_database(path)
-            original = Path.read_text
-
-            def broken_migration(path, *args, **kwargs):
-                script = original(path, *args, **kwargs)
-                return (
-                    script + "\nSELECT * FROM migration_failure;"
-                    if path.name.startswith("005_")
-                    else script
-                )
-
-            store = Storage(path, 1, 2)
-            try:
-                with patch.object(Path, "read_text", broken_migration):
-                    with self.assertRaises(sqlite3.OperationalError):
-                        await store.open()
-            finally:
-                await store.close()
+            create_v6_database(path)
             with sqlite3.connect(path) as db:
                 db.row_factory = sqlite3.Row
-                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
-                self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
-                for table, expected in before.items():
-                    self.assertEqual(
-                        [dict(row) for row in db.execute(f"SELECT * FROM {table}")], expected
+                before = {
+                    name: [dict(row) for row in db.execute(f"SELECT * FROM {name}")]
+                    for name in (
+                        "installation",
+                        "settings",
+                        "connections",
+                        "chats",
+                        "messages",
+                        "revisions",
+                        "receipts",
+                        "notifications",
+                        "media",
+                        "purge_requests",
+                        "purge_operations",
+                        "file_cleanup",
                     )
-                self.assertNotIn(
-                    "next_part", {r["name"] for r in db.execute("PRAGMA table_info(notifications)")}
-                )
-            async with Storage(path, 1, 2) as recovered:
+                }
                 self.assertEqual(
-                    await recovered.call(
-                        lambda: recovered.db.execute("PRAGMA user_version").fetchone()[0]
-                    ),
-                    6,
+                    db.execute("SELECT seq FROM sqlite_sequence WHERE name='media'").fetchone()[0],
+                    99,
                 )
+
+            async with Storage(path, 1, 2) as store:
+
+                def upgraded():
+                    db = store.db
+                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 8)
+                    self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+                    for table, rows in before.items():
+                        expected = [dict(row) for row in rows]
+                        if table == "installation":
+                            expected[0]["schema_version"] = 8
+                        if table == "media":
+                            expected[0]["urgent"] = 0
+                        self.assertEqual(
+                            [dict(row) for row in db.execute(f"SELECT * FROM {table}")],
+                            expected,
+                            table,
+                        )
+                    self.assertIn(
+                        "media_pending",
+                        {row["name"] for row in db.execute("PRAGMA index_list('media')")},
+                    )
+                    media_sql = db.execute(
+                        "SELECT sql FROM sqlite_schema WHERE type='table' AND name='media'"
+                    ).fetchone()["sql"]
+                    self.assertIn("'sticker'", media_sql)
+                    self.assertIn("urgent", media_sql)
+                    with self.assertRaises(sqlite3.IntegrityError):
+                        db.execute(
+                            "INSERT INTO media(revision_id,attachment_index,connection_id,"
+                            "chat_id,message_id,generation,kind,file_id,state,next_attempt_at) "
+                            "VALUES(11,1,'c',10,7,3,'animation','file','pending',0)"
+                        )
+
+                await store.call(upgraded)
+                capture_since = await store.call(
+                    lambda: store.db.execute(
+                        "SELECT capture_since FROM capture_policy WHERE singleton=1"
+                    ).fetchone()[0]
+                )
+                result = await store.call(
+                    store.apply,
+                    MessageEvent(
+                        15,
+                        "c",
+                        10,
+                        8,
+                        capture_since + 1,
+                        capture_since + 1,
+                        media=(
+                            MediaAttachment(
+                                "sticker", "private-sticker-file", expected_size=321
+                            ),
+                        ),
+                    ),
+                    capture_since + 2,
+                )
+                self.assertEqual(result.outcome, "applied")
+                sticker = await store.call(
+                    lambda: dict(
+                        store.db.execute(
+                            "SELECT id,kind,state,expected_size,urgent FROM media "
+                            "WHERE file_id='private-sticker-file'"
+                        ).fetchone()
+                    )
+                )
+                self.assertEqual(
+                    sticker,
+                    {
+                        "id": 100,
+                        "kind": "sticker",
+                        "state": "pending",
+                        "expected_size": 321,
+                        "urgent": 0,
+                    },
+                )
+
+    def test_v6_to_v7_preserves_empty_media_sequence(self):
+        async def check():
+            with tempfile.TemporaryDirectory() as temporary:
+                path = Path(temporary) / "archive.db"
+                create_v6_database(path)
+                with sqlite3.connect(path) as db:
+                    db.execute("DELETE FROM media")
+                    db.execute("UPDATE sqlite_sequence SET seq=500 WHERE name='media'")
+                async with Storage(path, 1, 2) as store:
+                    sequence = await store.call(
+                        lambda: store.db.execute(
+                            "SELECT seq FROM sqlite_sequence WHERE name='media'"
+                        ).fetchone()[0]
+                    )
+                    self.assertEqual(sequence, 500)
+                    rowid = await store.call(
+                        lambda: store.db.execute(
+                            "INSERT INTO media(revision_id,attachment_index,connection_id,"
+                            "chat_id,message_id,generation,kind,file_id,state,next_attempt_at) "
+                            "VALUES(11,0,'c',10,7,3,'sticker','new-sticker','pending',0)"
+                        ).lastrowid
+                    )
+                    self.assertEqual(rowid, 501)
+
+        asyncio.run(check())
+
+    async def test_v7_to_v8_adds_urgent_without_touching_rows(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "archive.db"
+            create_v7_database(path)
+            with sqlite3.connect(path) as db:
+                db.row_factory = sqlite3.Row
+                before = [dict(row) for row in db.execute("SELECT * FROM media")]
+            async with Storage(path, 1, 2) as store:
+
+                def check():
+                    db = store.db
+                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 8)
+                    self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+                    self.assertEqual(
+                        [dict(row) for row in db.execute("SELECT * FROM media")],
+                        [{**row, "urgent": 0} for row in before],
+                    )
+                    self.assertEqual(
+                        db.execute("SELECT schema_version FROM installation").fetchone()[0], 8
+                    )
+                    media_sql = db.execute(
+                        "SELECT sql FROM sqlite_schema WHERE type='table' AND name='media'"
+                    ).fetchone()["sql"]
+                    self.assertIn("urgent", media_sql)
+
+                await store.call(check)
 
     async def test_foreign_installation_is_rejected_before_upgrade(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -517,7 +776,7 @@ def test_v2_to_current_preserves_archive_and_adds_empty_label(tmp_path):
     async def check():
         async with Storage(path, 1, 2) as store:
             assert (
-                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 6
+                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 8
             )
             assert (
                 await store.call(
@@ -963,9 +1222,9 @@ def test_v4_to_v5_preserves_settings_and_allows_forever(tmp_path):
             actual = await store.call(
                 lambda: tuple(store.db.execute("SELECT * FROM settings").fetchone())
             )
-            assert actual == expected
+            assert actual == (*expected, 1)
             assert (
-                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 6
+                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 8
             )
             assert (
                 await store.call(lambda: store.db.execute("PRAGMA foreign_key_check").fetchall())

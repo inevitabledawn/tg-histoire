@@ -1,0 +1,6 @@
+owner_id = 987654321
+token_file = "second.token"
+data_dir = "second-data"
+retention_days = 30
+notification_mode = "event_only"
+media_enabled = false

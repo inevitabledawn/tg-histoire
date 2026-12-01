@@ -782,6 +782,7 @@ def test_file_adapter_rejects_unsafe_paths_and_external_redirects() -> None:
         ("voice", "ogg"),
         ("document", "bin"),
         ("video_note", "mp4"),
+        ("sticker", "webp"),
     ],
 )
 def test_media_adapter_sends_saved_bytes_via_matching_bot_method(
@@ -794,7 +795,8 @@ def test_media_adapter_sends_saved_bytes_via_matching_bot_method(
         path = tmp_path / "PRIVATE_ORIGINAL_FILENAME"
         path.write_bytes(b"saved original bytes")
         mocks = {
-            name: AsyncMock() for name in ("photo", "video", "voice", "document", "video_note")
+            name: AsyncMock()
+            for name in ("photo", "video", "voice", "document", "video_note", "sticker")
         }
         try:
             for name, mock in mocks.items():
@@ -916,6 +918,63 @@ def test_export_adapter_sends_bounded_plain_document() -> None:
             with pytest.raises(TelegramFailure, match="export_too_large"):
                 await transport.send_document(OWNER, "archive.jsonl", b"x" * (1024**2 + 1), "")
             assert transport.bot.send_document.await_count == 1
+        finally:
+            await transport.close()
+
+    run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("is_animated", "is_video"),
+    [(False, False), (True, False), (False, True)],
+    ids=["static-webp", "animated-tgs", "video-webm"],
+)
+def test_sticker_normalization(is_animated: bool, is_video: bool) -> None:
+    event = normalize_update(
+        business_update(
+            text=None,
+            sticker={
+                "file_id": "sticker-file",
+                "file_unique_id": "unique",
+                "type": "regular",
+                "width": 512,
+                "height": 512,
+                "is_animated": is_animated,
+                "is_video": is_video,
+                "file_size": 123,
+            },
+        )
+    )
+    assert isinstance(event, MessageEvent)
+    assert len(event.media) == 1
+    assert event.media[0].kind == "sticker"
+    assert event.media[0].file_id == "sticker-file"
+    assert event.media[0].file_unique_id == "unique"
+    assert event.media[0].expected_size == 123
+
+
+@pytest.mark.parametrize(
+    ("data", "extension"),
+    [
+        (b"RIFF\x24\x00\x00\x00WEBPpayload", "webp"),
+        (b"\x1f\x8bpayload", "tgs"),
+        (b"\x1a\x45\xdf\xa3payload", "webm"),
+    ],
+    ids=["static-webp", "animated-tgs", "video-webm"],
+)
+def test_sticker_upload_extension_from_saved_bytes(
+    tmp_path: Path, data: bytes, extension: str
+) -> None:
+    async def scenario() -> None:
+        transport = AiogramTransport("123456:" + "a" * 35)
+        path = tmp_path / "opaque-saved-name"
+        path.write_bytes(data)
+        try:
+            transport.bot.send_sticker = AsyncMock()
+            await transport.send_media(OWNER, "sticker", path)
+            upload = transport.bot.send_sticker.call_args.args[1]
+            assert upload.filename == "histoire." + extension
+            assert upload.data == data
         finally:
             await transport.close()
 

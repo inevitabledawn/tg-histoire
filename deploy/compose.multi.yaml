@@ -1,0 +1,7 @@
+# Copy beside compose.yaml as compose.override.yaml for an explicit multi-account installation.
+services:
+  histoire:
+    command: [run-multi, --config, /config/config.toml]
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD, histoire, status-multi, --config, /config/config.toml]

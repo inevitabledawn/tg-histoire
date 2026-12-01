@@ -14,11 +14,25 @@ def test_nonroot_readonly_container_persists_archive() -> None:
     volume = "histoire-test-" + uuid.uuid4().hex
     subprocess.run(["docker", "volume", "create", volume], check=True, capture_output=True)
     script = """
-import asyncio, os, sqlite3, sys
+import asyncio, os, sqlite3, sys, subprocess
 from pathlib import Path
 from histoire.storage import Storage
 from histoire.events import MessageEvent
 assert os.getuid()==10001
+status = dict(line.split(":", 1) for line in
+              Path('/proc/self/status').read_text().splitlines() if ":" in line)
+assert int(status['CapEff'].strip(), 16) == 0
+assert status['NoNewPrivs'].strip() == '1'
+assert sqlite3.sqlite_version_info >= (3, 54, 1)
+for executable in ('mount', 'umount', 'nsenter', 'infocmp'):
+    assert not Path('/usr/bin', executable).exists()
+assert not list(Path('/usr').glob('**/systemd-homed'))
+assert not list(Path('/usr').glob('**/Archive/Tar.pm'))
+assert not any(p.stat().st_mode & 0o6000 for p in Path('/usr').rglob('*') if p.is_file())
+assert subprocess.check_output([
+    "/usr/local/bin/python", "-c",
+    "import importlib.util; print(importlib.util.find_spec('pip'))"
+], text=True).strip()=="None"
 try:
     Path('/app/probe').write_text('no')
 except OSError:
