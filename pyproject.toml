@@ -32,6 +32,7 @@ include = [
     "/README.md",
     "/CONTRIBUTING.md",
     "/SECURITY.md",
+    "/docs/security-release-review-2026-11-08.md",
     "/assets/brand",
     "/.dockerignore",
     "/telegram-private-archive-concept.md",
@@ -39,6 +40,10 @@ include = [
     "/docs/implementation-status.md",
     "/docs/security-remediation-2026-11-07.md",
     "/docs/operations.md",
+    "/docs/fleet-prototype.md",
+    "/docs/multi-account.md",
+    "/examples/multi",
+    "/examples/fleet",
     "/docs/server-operations.md",
     "/docs/server-migration.md",
 ]

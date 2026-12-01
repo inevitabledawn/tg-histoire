@@ -7,7 +7,7 @@ from typing import Literal
 
 @dataclass(frozen=True, slots=True)
 class MediaAttachment:
-    kind: Literal["photo", "video", "voice", "document", "video_note"]
+    kind: Literal["photo", "video", "voice", "document", "video_note", "sticker"]
     file_id: str = field(repr=False)
     file_unique_id: str | None = field(default=None, repr=False)
     expected_size: int | None = None

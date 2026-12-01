@@ -96,7 +96,7 @@ class NotificationWorker:
         """Recheck every disclosure against live settings and retained scope/revision."""
         db = self.store.db
         row = db.execute(
-            "SELECT n.*,r.text,r.caption,r.source_at,"
+            "SELECT n.*,r.text,r.caption,r.source_at,m.sender_id,"
             "COALESCE(m.created_at,m.first_seen_at) AS created "
             "FROM notifications n JOIN messages m USING(connection_id,chat_id,message_id) "
             "JOIN revisions r ON r.id=n.revision_id WHERE n.id=? AND n.state='sending'",
@@ -115,6 +115,11 @@ class NotificationWorker:
             )
             or settings["notification_chat_id"] != self.store.owner_id
             or settings["notification_mode"] == "off"
+            or (
+                row["kind"] == "delete"
+                and row["sender_id"] == self.store.owner_id
+                and not settings["notify_own_deletions"]
+            )
         ):
             self._finish(job_id, "cancelled")
             return None
@@ -174,6 +179,7 @@ class NotificationWorker:
                 "video_note": "кружок",
                 "voice": "голосовое",
                 "document": "файл",
+                "sticker": "стикер",
             }
             for item in media:
                 status = (

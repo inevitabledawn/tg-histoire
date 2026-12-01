@@ -22,12 +22,21 @@ from aiogram.exceptions import (
     TelegramServerError,
     TelegramUnauthorizedError,
 )
-from aiogram.types import BufferedInputFile, Chat, LinkPreviewOptions, Message, Update, User
+from aiogram.types import (
+    BufferedInputFile,
+    Chat,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    LinkPreviewOptions,
+    Message,
+    Update,
+    User,
+)
 from aiogram.types import File as TelegramFile
 from aiohttp import ClientError, ClientSession, ClientTimeout
 from pydantic import ValidationError
 
-from histoire.access import ConnectionCache, ConnectionInfo, ConnectionUnavailable
+from histoire.access import ConnectionInfo, ConnectionUnavailable
 from histoire.events import (
     ConnectionEvent,
     ControlEvent,
@@ -37,6 +46,7 @@ from histoire.events import (
     MediaAttachment,
     MessageEvent,
 )
+from histoire.settings_menu import SettingsMenu
 
 ALLOWED_UPDATES = (
     "business_connection",
@@ -108,11 +118,12 @@ def _media(message: Message) -> tuple[MediaAttachment, ...]:
                 "photo", _identifier(photo.file_id), photo.file_unique_id, photo.file_size
             ),
         )
-    kinds: tuple[Literal["video", "voice", "document", "video_note"], ...] = (
+    kinds: tuple[Literal["video", "voice", "document", "video_note", "sticker"], ...] = (
         "video",
         "voice",
         "document",
         "video_note",
+        "sticker",
     )
     for kind in kinds:
         attachment = getattr(message, kind)
@@ -237,12 +248,18 @@ async def _no_preflight() -> None:
     return None
 
 
+class PollConnections(Protocol):
+    def invalidate(self, connection_id: str) -> None: ...
+
+    async def authorize(self, connection_id: str, now: int) -> bool: ...
+
+
 class PollEngine:
     def __init__(
         self,
         transport: PollTransport,
         apply: Callable[[Event, int], Awaitable[object]],
-        connections: ConnectionCache,
+        connections: PollConnections,
         *,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         clock: Callable[[], float] = time.time,
@@ -345,9 +362,7 @@ class AiogramTransport:
         self.batch_size = batch_size
         self.poll_timeout = poll_timeout
 
-    async def _request[T](
-        self, request: Awaitable[T], *, connection_lookup: bool = False
-    ) -> T:
+    async def _request[T](self, request: Awaitable[T], *, connection_lookup: bool = False) -> T:
         try:
             return await request
         except TelegramRetryAfter as error:
@@ -404,6 +419,47 @@ class AiogramTransport:
             )
         )
 
+    async def answer_callback(self, callback_id: str) -> None:
+        await self._request(self.bot.answer_callback_query(callback_id, request_timeout=10))
+
+    async def send_settings(
+        self, chat_id: int, menu: SettingsMenu, message_id: int | None = None
+    ) -> None:
+        keyboard = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text=label, callback_data=data) for label, data in row]
+                for row in menu.rows
+            ]
+        )
+        if message_id is not None:
+            try:
+                await self.bot.edit_message_text(
+                    text=menu.text,
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    reply_markup=keyboard,
+                    parse_mode=None,
+                    link_preview_options=LinkPreviewOptions(is_disabled=True),
+                    request_timeout=30,
+                )
+                return
+            except TelegramBadRequest as error:
+                if "message is not modified" in error.message.lower():
+                    return
+                # The owner may have deleted the menu; recreate it in the verified owner chat.
+            except (TelegramAPIError, OSError, TimeoutError):
+                raise TelegramFailure("settings_delivery_failed") from None
+        await self._request(
+            self.bot.send_message(
+                chat_id=chat_id,
+                text=menu.text,
+                reply_markup=keyboard,
+                parse_mode=None,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+                request_timeout=30,
+            )
+        )
+
     async def send_document(self, chat_id: int, filename: str, data: bytes, caption: str) -> None:
         if len(data) > 1024 * 1024:
             raise TelegramFailure("export_too_large")
@@ -424,6 +480,7 @@ class AiogramTransport:
             "voice": "ogg",
             "document": "bin",
             "video_note": "mp4",
+            "sticker": "webp",
         }
         if kind not in extensions:
             raise TelegramFailure("unsupported_media_kind")
@@ -439,6 +496,11 @@ class AiogramTransport:
                     raise TelegramFailure("local_media_unavailable")
         except (OSError, ValueError):
             raise TelegramFailure("local_media_unavailable") from None
+        if kind == "sticker":
+            if data.startswith(b"\x1f\x8b"):
+                extensions[kind] = "tgs"
+            elif data.startswith(b"\x1a\x45\xdf\xa3"):
+                extensions[kind] = "webm"
         upload = BufferedInputFile(data, filename="histoire." + extensions[kind])
         await self._request(getattr(self.bot, "send_" + kind)(chat_id, upload, request_timeout=30))
 

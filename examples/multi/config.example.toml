@@ -1,0 +1,12 @@
+# Copy beside your private config as config.local.multi.toml.
+# Only your own accounts; public registration is not supported.
+owner_ids = [123456789, 987654321]
+token_file = "secrets/bot-token"
+data_dir = "data/multi"
+retention_days = 30
+notification_mode = "event_only"
+media_enabled = false
+# Limits apply separately to each account. Keep enough disk space for their sum.
+total_budget_bytes = 1073741824
+free_space_reserve_bytes = 268435456
+max_file_bytes = 10485760

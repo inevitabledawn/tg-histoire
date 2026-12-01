@@ -21,8 +21,11 @@ follow the [upgrade instructions](docs/operations.md#restore-and-upgrade).
 
 ## Boundaries
 
-Each installation has one configured owner. Owner commands and archive reads belong in that
-owner's private bot chat. Business connection permissions and local capture settings restrict
+Each archive has one configured owner. The optional multi-account mode shares one bot
+and process between an explicit list of your own accounts, with a separate archive for each.
+Owner commands and archive reads belong in that owner's private bot chat. This is logical
+separation, not an OS security boundary; a compromised shared process or token affects all
+connected accounts. Business connection permissions and local capture settings restrict
 which conversations can be saved. Connection checks use a bounded cache, so a remote
 revocation may not take effect until the cached verification expires.
 
@@ -36,6 +39,8 @@ backups, or filesystem snapshots. Logical deletion is not guaranteed physical er
 
 ## Verification
 
-The [remediation report](docs/security-remediation-2026-11-07.md) records local findings,
-fixes, tests, and remaining limits. Automated checks use synthetic data. They do not certify
-an operator's deployment or guarantee complete message capture.
+The [publication review](docs/security-release-review-2026-11-08.md) records the latest
+checks, fixes, publication blockers, and a limited control checklist informed by OWASP ASVS.
+It is not an ASVS certification or a guarantee of safety. Earlier remediation reports remain
+historical evidence. Automated checks use synthetic data and do not certify an operator's
+deployment or guarantee complete message capture.

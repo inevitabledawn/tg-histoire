@@ -30,13 +30,19 @@ files. There is no hosted Histoire service, telemetry, or public web interface.
 
 - Saves incoming business messages and captions, with edit history and deletion records.
 - Sends edit and deletion notifications to your private bot chat. Full saved text is optional.
-- Downloads ordinary photos, videos, voice messages, video notes, and documents when enabled.
+- Downloads ordinary photos, videos, voice messages, video notes, stickers (static, animated, and video), and documents when enabled.
 - Searches saved revisions and exports them as paginated JSONL.
 - Applies retention and storage limits, with explicit pause, resume, and purge controls.
 - Creates encrypted offline backups with `age`; restores stay paused until you resume them.
 
 The owner's own edits and the installation bot's private chat are excluded. Histoire starts
 with new eligible events: connecting it does not import your old chat history.
+
+## Several accounts, one bot
+
+An experimental [multi-account mode](docs/multi-account.md) lets your own accounts share
+one bot while keeping separate archives. Each account accesses only its own data.
+The normal single-account setup below remains available.
 
 ## Getting started
 
@@ -76,6 +82,8 @@ downloads off. Owner-facing bot messages are in Russian; documentation is in Eng
 | `/search QUERY` | Find saved text and captions |
 | `/history REVISION_ID` | Read versions of a message from a search result |
 | `/export` | Download a page of saved revisions as JSONL |
+| `/settings` or `/menu` | Open account-local settings with inline buttons |
+| `/settings own_deletions off` | Silence deletion alerts for messages authored by this account |
 | `/settings notifications full_text` | Include saved text in future notifications |
 | `/settings media on` | Save future supported attachments |
 | `/settings retention forever` | Disable age-based expiry; the storage budget still applies |
@@ -125,3 +133,5 @@ uv build
 Tests use synthetic messages and fake Telegram transports. Install `age` and `age-keygen`
 to run the encryption round trip. Container verification is opt-in; see
 [CONTRIBUTING.md](CONTRIBUTING.md) for the exact command and pull request guidelines.
+
+Own-message deletion filtering uses the saved sender, not the deletion actor (Telegram does not provide it). Messages archived before schema 6 have no saved sender and retain their existing notification behavior. The setting is per account and defaults to `on`.

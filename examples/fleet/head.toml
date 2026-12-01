@@ -1,0 +1,4 @@
+# The primary account that may control all instances.
+owner_id = 123456789
+token_file = "head.token"
+socket = "control/control.sock"

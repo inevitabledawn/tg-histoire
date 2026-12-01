@@ -1,0 +1,12 @@
+# Copy this directory to config.local.fleet before adding private settings.
+state_dir = "control"
+
+[[instances]]
+id = "personal"
+label = "Основной"
+config = "personal.toml"
+
+[[instances]]
+id = "second"
+label = "Второй"
+config = "second.toml"
