@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Owner-only Telegram interface to the experimental local fleet socket."""
 
 import argparse

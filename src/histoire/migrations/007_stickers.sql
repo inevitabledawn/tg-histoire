@@ -1,3 +1,5 @@
+-- Copyright (C) 2026 inevitabledawn
+-- SPDX-License-Identifier: AGPL-3.0-only
 CREATE TABLE media_v7 (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     revision_id INTEGER NOT NULL REFERENCES revisions(id) ON DELETE CASCADE,

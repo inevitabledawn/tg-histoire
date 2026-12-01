@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Count archive files plus the unfilled part of durable media reservations."""
 
 import os

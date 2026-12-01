@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """One polling bot, explicitly allowed owners, and independent account archives."""
 
 from __future__ import annotations

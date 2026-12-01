@@ -1,3 +1,5 @@
+-- Copyright (C) 2026 inevitabledawn
+-- SPDX-License-Identifier: AGPL-3.0-only
 ALTER TABLE messages ADD COLUMN sender_id INTEGER;
 ALTER TABLE settings ADD COLUMN notify_own_deletions INTEGER NOT NULL DEFAULT 1 CHECK(notify_own_deletions IN (0,1));
 

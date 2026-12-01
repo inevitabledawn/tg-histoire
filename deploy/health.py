@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 #!/usr/bin/env python3
 """Host-side health observation; Cloud Monitoring detects missing host heartbeats."""
 

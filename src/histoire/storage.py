@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Single-owner SQLite storage. Every operation runs on one dedicated thread.
 
 Use ``await store.call(store.apply, event, now)``. A callback submitted through

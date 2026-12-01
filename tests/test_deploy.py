@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Synthetic checks for the host observer and offline backup failure path."""
 
 import importlib.util

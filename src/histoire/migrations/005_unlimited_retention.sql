@@ -1,3 +1,5 @@
+-- Copyright (C) 2026 inevitabledawn
+-- SPDX-License-Identifier: AGPL-3.0-only
 CREATE TABLE settings_v5 (
     singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
     retention_days INTEGER NOT NULL CHECK(retention_days BETWEEN 0 AND 3650),

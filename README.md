@@ -141,5 +141,6 @@ Own-message deletion filtering uses the saved sender, not the deletion actor (Te
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Telegram and the Bot API remain Telegram's; view-once capture
-relies on behavior outside the documented API and can change.
+GNU AGPL-3.0, see [LICENSE](LICENSE). Running your own installation creates no obligations;
+anyone offering a modified version over a network has to publish its source. Telegram and the
+Bot API remain Telegram's, and view-once capture relies on behavior outside the documented API.

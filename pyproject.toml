@@ -7,14 +7,14 @@ name = "histoire"
 version = "0.1.0"
 description = "l’histoire — a private, single-owner Telegram business archive"
 readme = "README.md"
-license = "MIT"
+license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [{ name = "inevitabledawn" }]
 keywords = ["telegram", "archive", "business", "sqlite", "self-hosted"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: GNU Affero General Public License v3",
     "Programming Language :: Python :: 3.13",
     "Topic :: Communications :: Chat",
 ]

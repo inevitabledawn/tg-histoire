@@ -1,3 +1,5 @@
+-- Copyright (C) 2026 inevitabledawn
+-- SPDX-License-Identifier: AGPL-3.0-only
 ALTER TABLE chats ADD COLUMN display_name TEXT;
 CREATE TABLE installation_v3 (
     singleton INTEGER PRIMARY KEY CHECK(singleton = 1),

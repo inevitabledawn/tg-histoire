@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Durable cleanup. Call database functions exclusively on the storage owner thread."""
 
 import hashlib

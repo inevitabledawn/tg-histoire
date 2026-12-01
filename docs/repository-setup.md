@@ -1,6 +1,6 @@
 # GitHub setup
 
-The repository is public from 2026-12-01 under the MIT License. These settings follow from
+The repository is public from 2026-12-01 under the GNU AGPL-3.0. These settings follow from
 that; local files do not enable GitHub features by themselves.
 
 Deployment is not part of this repository. A private companion repository runs the deploy
@@ -16,7 +16,7 @@ workflow, so no host, SSH key, or registry credential lives here.
 
 ## Automation and access
 
-1. `LICENSE` is MIT; keep private vulnerability reporting enabled for `SECURITY.md`.
+1. `LICENSE` is AGPL-3.0-only; keep private vulnerability reporting enabled for `SECURITY.md`.
 2. Require the `Tests, lint, and container` status check on `main`, disallow force pushes
    and branch deletion, and require pull requests. For a solo maintainer, do not require
    an approval from a second person unless another reviewer is available.

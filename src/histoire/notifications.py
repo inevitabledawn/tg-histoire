@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Durable, bounded owner notifications with an at-least-once retry contract."""
 
 import asyncio

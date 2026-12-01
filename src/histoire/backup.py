@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Offline encrypted snapshots; age remains an operator-installed executable."""
 
 import hashlib

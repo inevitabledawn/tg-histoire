@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Local allowlisted process supervisor. The socket never exposes archive content."""
 
 import asyncio

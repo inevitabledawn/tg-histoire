@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Telegram normalization, sanitized API access, and commit-ordered polling."""
 
 import asyncio

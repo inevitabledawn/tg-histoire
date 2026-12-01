@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Read-only owner archive queries; invoke on the storage thread after owner authorization."""
 
 import json

@@ -1,3 +1,5 @@
+-- Copyright (C) 2026 inevitabledawn
+-- SPDX-License-Identifier: AGPL-3.0-only
 CREATE TABLE installation (
     singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
     owner_id INTEGER NOT NULL CHECK(owner_id > 0),

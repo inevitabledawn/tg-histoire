@@ -1,3 +1,5 @@
+-- Copyright (C) 2026 inevitabledawn
+-- SPDX-License-Identifier: AGPL-3.0-only
 ALTER TABLE notifications ADD COLUMN next_part INTEGER NOT NULL DEFAULT 0 CHECK(next_part >= 0);
 
 CREATE TABLE installation_v2 (

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Owner controls and bounded verification of Telegram business connections."""
 
 from collections.abc import Iterable

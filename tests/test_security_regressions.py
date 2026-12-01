@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Offline regressions for the 2026-11-08 manual audit."""
 
 import asyncio

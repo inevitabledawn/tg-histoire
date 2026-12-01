@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Opt-in local Docker smoke test, using only an isolated disposable volume."""
 
 import os

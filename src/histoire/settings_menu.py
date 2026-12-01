@@ -1,3 +1,6 @@
+# Copyright (C) 2026 inevitabledawn
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Account-local settings views and a closed callback vocabulary."""
 
 from dataclasses import dataclass
