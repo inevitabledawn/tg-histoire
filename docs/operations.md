@@ -210,7 +210,7 @@ See the [per-CVE assessment](security-release-review-2026-11-08.md#follow-up-ind
 See [implementation acceptance](implementation-status.md) for current checks and limits.
 Tests use synthetic content and fake Telegram transports. No real Telegram send or account
 verification is part of the current authorized cycle. Internal agent review is not an
-independent external security audit. The source is public under the MIT License; a
+independent external security audit. The source is public under the AGPL-3.0 License; a
 successful local build still does not certify a particular host or deployment.
 
 

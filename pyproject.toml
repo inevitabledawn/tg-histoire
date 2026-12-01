@@ -55,6 +55,8 @@ include = [
     "/telegram-private-archive-concept.md",
     "/docs/architecture.md",
     "/docs/implementation-status.md",
+    "/docs/view-once-capture.md",
+    "/PROJECT_CONTEXT.md",
     "/docs/security-remediation-2026-11-07.md",
     "/docs/operations.md",
     "/docs/fleet-prototype.md",
