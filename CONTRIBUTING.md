@@ -38,6 +38,10 @@ Use English for code, comments, and documentation. Bot responses are currently i
 Update the operator guide when changing commands or configuration. Schema changes need a
 migration and tests for existing installations and supported backup versions.
 
+View-once capture depends on Telegram behavior outside the documented API. Read
+[docs/view-once-capture.md](docs/view-once-capture.md) and leave the `TOS-GRAY` blocks intact
+unless you have live evidence that the behavior changed.
+
 ## Reporting bugs
 
 Include the commit or version, installation method, expected behavior, and a small

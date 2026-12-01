@@ -17,7 +17,8 @@ The [security audit](security-audit-2026-11-07.md) records the pre-fix findings.
 [remediation report](security-remediation-2026-11-07.md) records subsequent changes and fresh
 verification. Historical test runs do not certify the current source or a particular host.
 
-This is not a multi-user hosted service. Timed/view-once media and historical recovery of
-messages never captured are not supported. Local storage is plaintext, purge is logical,
+This is not a multi-user hosted service. Historical recovery of messages never captured is not
+supported. View-once media is captured only through the reply flow described in
+[view-once capture](view-once-capture.md). Local storage is plaintext, purge is logical,
 backups/delivered Telegram messages can retain copies, and ambiguous delivery may duplicate a
 notification. Public release and GitHub configuration are separate from local implementation.

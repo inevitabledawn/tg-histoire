@@ -16,6 +16,17 @@ class MediaAttachment:
 
 
 @dataclass(frozen=True, slots=True)
+class CapturedMedia:
+    """Media re-delivered inside ``reply_to_message`` for a hidden (view-once) original."""
+
+    # TOS-GRAY: see docs/view-once-capture.md before changing this contract.
+    message_id: int = field(repr=False)
+    created_at: int
+    media: tuple[MediaAttachment, ...] = field(repr=False)
+    caption: str | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
 class MessageEvent:
     update_id: int
     connection_id: str = field(repr=False)
@@ -32,6 +43,7 @@ class MessageEvent:
     chat_label: str | None = field(default=None, repr=False)
 
     sender_id: int | None = field(default=None, repr=False)
+    capture: CapturedMedia | None = field(default=None, repr=False)
 
     def identity(self) -> str:
         return json.dumps(
@@ -42,6 +54,12 @@ class MessageEvent:
                 self.message_id,
                 self.created_at,
                 self.source_at,
+                None
+                if self.capture is None
+                else (
+                    self.capture.message_id,
+                    tuple(item.file_unique_id for item in self.capture.media),
+                ),
             )
         )
 

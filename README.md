@@ -31,6 +31,7 @@ files. There is no hosted Histoire service, telemetry, or public web interface.
 - Saves incoming business messages and captions, with edit history and deletion records.
 - Sends edit and deletion notifications to your private bot chat. Full saved text is optional.
 - Downloads ordinary photos, videos, voice messages, video notes, and documents when enabled.
+- Captures view-once (self-destructing) media when you reply to it before opening.
 - Searches saved revisions and exports them as paginated JSONL.
 - Applies retention and storage limits, with explicit pause, resume, and purge controls.
 - Creates encrypted offline backups with `age`; restores stay paused until you resume them.

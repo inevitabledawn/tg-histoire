@@ -174,9 +174,11 @@ Tokens and keys are excluded; provision the token separately for the same bot id
 
 Before upgrading, stop and take a tested encrypted backup. Keep the old image and volume
 until the new image's status and a recovery rehearsal pass. Unknown newer schema versions
-are rejected; do not downgrade an existing database. The current schema is version 5. Version 5 allows indefinite retention (zero days). Version 4 adds durable automatic capture policy; version 3 adds scoped chat display labels. Upgrading from version 1 preserves archive rows and
+are rejected; do not downgrade an existing database. The current schema is version 6. Version 6
+adds priority download of view-once media captured from replies. Version 5 allows indefinite
+retention (zero days). Version 4 adds durable automatic capture policy; version 3 adds scoped chat display labels. Upgrading from version 1 preserves archive rows and
 adds video notes plus persisted notification delivery progress. Migration failures roll back
-to the prior schema. Restore accepts v1/v2/v3/v4/v5 snapshots; a restored v1 archive migrates on
+to the prior schema. Restore accepts v1/v2/v3/v4/v5/v6 snapshots; a restored v1 archive migrates on
 its next startup.
 
 Full uninstall requires stopping the service and deliberately removing the data volume,
@@ -198,6 +200,8 @@ are hidden. Multi-part text retains only its part counter. The Bot API profile n
 differ from the name saved in the owner's contacts. Successful text/media parts are checkpointed, so a later file retry
 resumes at that file. Ambiguous acceptance can still duplicate the current part. Deleted
 video notes are sent as video notes; no historical video note can be recovered if it was
-received before video-note archiving was enabled. Timed/view-once media are not supported
-or guaranteed by this implementation. `full_text` now permits attached saved media too;
+received before video-note archiving was enabled. View-once (self-destructing) media is captured
+only when you reply to the message before opening it: Telegram re-delivers the hidden attachment
+inside that reply, and the download is queued ahead of ordinary media. Open it first and the copy
+is lost. `full_text` now permits attached saved media too;
 use `event_only` to keep notification content out of Telegram.

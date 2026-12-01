@@ -129,6 +129,27 @@ def test_message_and_edit_normalization_without_nested_content() -> None:
         normalize_update(business_update(edited=True))
 
 
+def test_view_once_original_is_captured_from_reply() -> None:
+    event = normalize_update(
+        business_update(
+            reply_to_message={
+                "message_id": 2,
+                "date": NOW - 11,
+                "chat": {"id": 456, "type": "private"},
+                "caption": "NESTED_SECRET",
+                "photo": [{"file_id": "hidden", "file_unique_id": "u9", "width": 1, "height": 1}],
+            }
+        )
+    )
+    assert isinstance(event, MessageEvent)
+    assert event.media == () and event.capture is not None
+    assert event.capture.message_id == 2
+    assert event.capture.created_at == NOW - 11
+    assert event.capture.media[0].file_id == "hidden"
+    assert event.capture.caption == "NESTED_SECRET"
+    assert "hidden" not in repr(event.capture)
+
+
 def test_media_selects_one_photo_and_preserves_untrusted_name_as_metadata() -> None:
     event = normalize_update(
         business_update(

@@ -21,8 +21,8 @@ from .events import ConnectionEvent, ControlEvent, DeletionEvent, IgnoredEvent, 
 from .filesystem import private_directory
 
 T = TypeVar("T")
-SCHEMA_VERSION = 5
-SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5)
+SCHEMA_VERSION = 6
+SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3, 4, 5, 6)
 
 
 class StorageError(RuntimeError):
@@ -570,7 +570,23 @@ class Storage:
                 "=? WHERE connection_id=? AND chat_id=? AND message_id=?",
                 (revision_id, event.source_at, revision_id, *key),
             )
-        for index, attachment in enumerate(event.media):
+        self._media_rows(revision_id, key, scope, settings, now, event.media, urgent=0)
+        self._captured(event, scope, settings, now)
+        if event.edited and (old is None or old["deleted_at"] is None):
+            self._notify(event, scope, "edit", revision_id, now)
+
+    def _media_rows(
+        self,
+        revision_id: int,
+        key: tuple[str, int, int],
+        scope: sqlite3.Row,
+        settings: sqlite3.Row,
+        now: int,
+        media: tuple[Any, ...],
+        *,
+        urgent: int,
+    ) -> None:
+        for index, attachment in enumerate(media):
             if attachment.kind not in ("photo", "video", "video_note", "voice", "document") or (
                 attachment.expected_size is not None and attachment.expected_size < 0
             ):
@@ -591,7 +607,7 @@ class Storage:
             self.db.execute(
                 "INSERT INTO media(revision_id,attachment_index,connection_id,chat_id,messag"
                 "e_id,generation,kind,file_id,file_unique_id,original_name,mime_type,expecte"
-                "d_size,state,next_attempt_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "d_size,state,next_attempt_at,urgent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     revision_id,
                     index,
@@ -605,10 +621,63 @@ class Storage:
                     attachment.expected_size,
                     state,
                     now,
+                    urgent,
                 ),
             )
-        if event.edited and (old is None or old["deleted_at"] is None):
-            self._notify(event, scope, "edit", revision_id, now)
+
+    def _captured(
+        self, event: MessageEvent, scope: sqlite3.Row, settings: sqlite3.Row, now: int
+    ) -> None:
+        """Attach reply re-delivered media to the hidden original; idempotent across replies."""
+
+        # TOS-GRAY: see docs/view-once-capture.md; keep the early returns and dedupe below.
+        capture = event.capture
+        if capture is None:
+            return
+        key = (event.connection_id, event.chat_id, capture.message_id)
+        if capture.message_id == event.message_id:
+            return
+        if self.db.execute(
+            "SELECT 1 FROM media WHERE connection_id=? AND chat_id=? AND message_id=?"
+            " AND state IN ('pending','downloading','ready','disabled','oversize') LIMIT 1",
+            key,
+        ).fetchone():
+            return
+        if (
+            self.db.execute(
+                "SELECT 1 FROM messages WHERE connection_id=? AND chat_id=? AND message_id=?", key
+            ).fetchone()
+            is None
+        ):
+            if capture.created_at < scope["capture_start"]:
+                return
+            self.db.execute(
+                "INSERT INTO messages(connection_id,chat_id,message_id,created_at,first_seen"
+                "_at,original_missing) VALUES(?,?,?,?,?,0)",
+                (*key, capture.created_at, now),
+            )
+        current = self.db.execute(
+            "SELECT m.current_source_at,r.caption FROM messages m LEFT JOIN revisions r "
+            "ON r.id=m.current_revision_id WHERE m.connection_id=? AND m.chat_id=?"
+            " AND m.message_id=?",
+            key,
+        ).fetchone()
+        revision_id = self.db.execute(
+            "INSERT INTO revisions(connection_id,chat_id,message_id,update_id,source_at,kind"
+            ",text,caption,media_group_id) VALUES(?,?,?,?,?,'new',NULL,?,NULL)",
+            (*key, event.update_id, capture.created_at, capture.caption or current["caption"]),
+        ).lastrowid
+        assert revision_id is not None
+        if (
+            current["current_source_at"] is None
+            or capture.created_at >= current["current_source_at"]
+        ):
+            self.db.execute(
+                "UPDATE messages SET current_revision_id=?,current_source_at=?,current_order"
+                "=? WHERE connection_id=? AND chat_id=? AND message_id=?",
+                (revision_id, capture.created_at, revision_id, *key),
+            )
+        self._media_rows(revision_id, key, scope, settings, now, capture.media, urgent=1)
 
     def _delete(self, event: DeletionEvent, scope: sqlite3.Row, now: int) -> None:
         for message_id in dict.fromkeys(event.message_ids):

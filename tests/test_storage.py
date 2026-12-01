@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from histoire.events import (
+    CapturedMedia,
     ControlEvent,
     DeletionEvent,
     MediaAttachment,
@@ -274,6 +275,24 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertNotIn("text", (await self.sql("SELECT * FROM notifications"))[0])
 
+    async def test_reply_capture_attaches_hidden_media_to_original_once(self):
+        await self.select()
+        attachment = MediaAttachment("photo", "file", "unique", 5)
+        capture = CapturedMedia(1, 100, (attachment,), "hidden caption")
+        reply = MessageEvent(2, "a", 10, 2, 101, 101, text=".", capture=capture)
+        self.assertEqual((await self.store.call(self.store.apply, reply, 101)).outcome, "applied")
+        self.assertEqual(
+            await self.sql("SELECT message_id,caption FROM revisions ORDER BY id"),
+            [{"message_id": 2, "caption": None}, {"message_id": 1, "caption": "hidden caption"}],
+        )
+        self.assertEqual(
+            await self.sql("SELECT message_id,file_id,state,urgent FROM media"),
+            [{"message_id": 1, "file_id": "file", "state": "disabled", "urgent": 1}],
+        )
+        again = MessageEvent(3, "a", 10, 3, 102, 102, text=".", capture=capture)
+        await self.store.call(self.store.apply, again, 102)
+        self.assertEqual(len(await self.sql("SELECT * FROM media")), 1)
+
     async def test_purge_barrier_blocks_capture_and_resume(self):
         await self.select()
         await self.store.call(
@@ -314,7 +333,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
                     "INSERT INTO chats(connection_id,chat_id,observed_at) VALUES('missing',10,1)"
                 ),
             )
-        await self.store.call(lambda: self.store.db.execute("PRAGMA user_version=6"))
+        await self.store.call(lambda: self.store.db.execute("PRAGMA user_version=7"))
         await self.store.close()
         self.store = Storage(self.path, 1, 2)
         with self.assertRaisesRegex(StorageError, "unsupported_schema_version"):
@@ -378,16 +397,18 @@ class MigrationTests(unittest.IsolatedAsyncioTestCase):
 
                 def check():
                     db = store.db
-                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
+                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 6)
                     self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
                     for table, rows in before.items():
                         expected = [dict(row) for row in rows]
                         if table == "installation":
-                            expected[0]["schema_version"] = 5
+                            expected[0]["schema_version"] = 6
                         if table == "chats":
                             expected[0]["display_name"] = None
                         if table == "notifications":
                             expected[0]["next_part"] = 0
+                        if table == "media":
+                            expected[0]["urgent"] = 0
                         actual = [dict(row) for row in db.execute(f"SELECT * FROM {table}")]
                         self.assertEqual(actual, expected, table)
                     indexes = {row["name"] for row in db.execute("PRAGMA index_list('media')")}
@@ -461,7 +482,7 @@ class MigrationTests(unittest.IsolatedAsyncioTestCase):
                     await recovered.call(
                         lambda: recovered.db.execute("PRAGMA user_version").fetchone()[0]
                     ),
-                    5,
+                    6,
                 )
 
     async def test_foreign_installation_is_rejected_before_upgrade(self):
@@ -496,7 +517,7 @@ def test_v2_to_current_preserves_archive_and_adds_empty_label(tmp_path):
     async def check():
         async with Storage(path, 1, 2) as store:
             assert (
-                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 5
+                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 6
             )
             assert (
                 await store.call(
@@ -944,7 +965,7 @@ def test_v4_to_v5_preserves_settings_and_allows_forever(tmp_path):
             )
             assert actual == expected
             assert (
-                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 5
+                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 6
             )
             assert (
                 await store.call(lambda: store.db.execute("PRAGMA foreign_key_check").fetchall())

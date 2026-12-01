@@ -107,8 +107,10 @@ class MediaWorker:
             self._recovered = True
 
     def _next(self, now: int) -> dict[str, Any] | None:
+        # TOS-GRAY: urgent first so view-once media beats its short download window.
         row = self.store.db.execute(
-            "SELECT * FROM media WHERE state='pending' AND next_attempt_at<=? ORDER BY id LIMIT 1",
+            "SELECT * FROM media WHERE state='pending' AND next_attempt_at<=? "
+            "ORDER BY urgent DESC,id LIMIT 1",
             (now,),
         ).fetchone()
         return dict(row) if row else None

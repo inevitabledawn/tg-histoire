@@ -56,6 +56,7 @@ async def run(config: Config) -> None:
                 db.verify_connection, info.id, info.owner_id, info.enabled, info.checked_at
             )
         barrier = asyncio.Lock()
+        wake = asyncio.Event()
 
         media = MediaWorker(db, transport, cache, barrier, config)
         await media.recover()
@@ -135,6 +136,9 @@ async def run(config: Config) -> None:
                 )
                 if isinstance(event, ConnectionEvent):
                     cache.invalidate(event.connection_id)
+                if isinstance(event, MessageEvent) and event.capture is not None:
+                    # TOS-GRAY: wake the media worker now, not on the next tick.
+                    wake.set()
                 reply = expired_reply if archive_access_expired() else result.command_result
                 if reply:
                     # Commit before delivery; hold the purge barrier until disclosure finishes.
@@ -167,7 +171,11 @@ async def run(config: Config) -> None:
                 await maintain()
                 await notifications.run_once(int(time.time()))
                 await media.run_once(int(time.time()))
-                await asyncio.sleep(1)
+                try:
+                    await asyncio.wait_for(wake.wait(), 1)
+                except TimeoutError:
+                    pass
+                wake.clear()
 
         async def heartbeat() -> None:
             while not stopped.is_set():

@@ -29,6 +29,7 @@ from pydantic import ValidationError
 
 from histoire.access import ConnectionCache, ConnectionInfo, ConnectionUnavailable
 from histoire.events import (
+    CapturedMedia,
     ConnectionEvent,
     ControlEvent,
     DeletionEvent,
@@ -130,6 +131,24 @@ def _media(message: Message) -> tuple[MediaAttachment, ...]:
     return ()
 
 
+def _capture(message: Message) -> CapturedMedia | None:
+    """View-once originals arrive stripped; a reply re-delivers them in ``reply_to_message``."""
+
+    # TOS-GRAY: see docs/view-once-capture.md; must stay inert without reply_to_message.
+    original = message.reply_to_message
+    if original is None:
+        return None
+    media = _media(original)
+    if not media:
+        return None
+    try:
+        return CapturedMedia(
+            _integer(original.message_id), _timestamp(original.date), media, original.caption
+        )
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
+
+
 def normalize_update(update: Update, *, now: int | None = None) -> Event:
     """Keep only archive inputs; malformed supported events fail without their payload."""
     try:
@@ -195,6 +214,7 @@ def normalize_update(update: Update, *, now: int | None = None) -> Event:
                 message.media_group_id,
                 chat_label(message.chat),
                 sender_id=message.from_user.id if message.from_user else None,
+                capture=_capture(message),
             )
         if kind == "message":
             message = update.message
