@@ -195,7 +195,7 @@ def test_backup_rejects_unrestorable_file_count(
     assert not output.exists()
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6, 7, 8])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6, 7, 8, 9])
 def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int) -> None:
     from histoire.__main__ import local_status
     from histoire.backup import _prepare_restore
@@ -264,7 +264,7 @@ def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int
     async def start_restored() -> None:
         async with Storage(directory / "archive.db", 1, 2) as store:
             assert (
-                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 8
+                await store.call(lambda: store.db.execute("PRAGMA user_version").fetchone()[0]) == 9
             )
             row = await store.call(
                 lambda: store.db.execute("SELECT state,next_part FROM notifications").fetchone()
@@ -300,7 +300,7 @@ def test_restore_supports_legacy_and_current_schema(tmp_path: Path, version: int
     asyncio.run(start_restored())
 
 
-@pytest.mark.parametrize("version", [0, 9])
+@pytest.mark.parametrize("version", [0, 10])
 def test_backup_restore_rejects_unknown_schema(tmp_path: Path, version: int) -> None:
     from histoire.backup import _prepare_restore
 

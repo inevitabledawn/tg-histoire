@@ -20,7 +20,7 @@ passing, so the feature is deliberately small and inert.
 - Every touch point carries a `TOS-GRAY` comment; grep for it before editing shared media code.
 - Do not move it into the general media path or add Telegram calls (forward, copy, re-upload)
   without live verification. Keep dedupe, the `urgent` download priority and the
-  no-`reply_to_message` early exit.
+  no-`reply_to_message` early exit, and the `view_once` notification kind.
 - If Telegram changes the behavior, degrade quietly: still archive the reply, skip the media.
 
 ## Everything else

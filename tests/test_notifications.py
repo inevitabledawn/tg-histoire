@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from histoire.access import ConnectionCache, ConnectionInfo
-from histoire.events import DeletionEvent, MediaAttachment, MessageEvent
+from histoire.events import CapturedMedia, DeletionEvent, MediaAttachment, MessageEvent
 from histoire.notifications import NotificationWorker
 from histoire.storage import Storage, StorageError
 from histoire.telegram import TelegramFailure, TransientTelegramError
@@ -380,6 +380,33 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 )
             )
         await self.store.call(self.store.apply, DeletionEvent(2, "a", 10, (50,)), 101)
+
+    async def test_view_once_capture_is_delivered_with_media_in_event_only(self):
+        await self.store.call(
+            self.store.transaction,
+            lambda db: self.store.update_settings(
+                media_enabled=True, notification_mode="event_only"
+            ),
+        )
+        directory = self.store.path.parent / "media"
+        directory.mkdir(exist_ok=True)
+        (directory / "abc123").write_bytes(b"hidden attachment")
+        capture = CapturedMedia(50, 100, (MediaAttachment("photo", "private", "unique"),))
+        await self.store.call(
+            self.store.apply,
+            MessageEvent(1, "a", 10, 51, 100, 101, text=".", capture=capture),
+            101,
+        )
+        await self.store.call(
+            lambda: self.store.db.execute(
+                "UPDATE media SET state='ready',relative_path='media/abc123',actual_size=17"
+            )
+        )
+        await self.worker.run_once(102)
+        await self.worker.run_once(102)
+        self.assertIn("🔥 Одноразовое вложение сохранено", self.transport.sent[0][1])
+        self.assertIn("Медиа: фото — сохранено", self.transport.sent[0][1])
+        self.assertEqual(self.transport.sent_media, [(1, "photo", b"hidden attachment")])
 
     async def test_deleted_sticker_is_archived_and_delivered(self):
         await self.enqueue_deleted_media(kind="sticker")
