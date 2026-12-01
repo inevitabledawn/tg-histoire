@@ -679,6 +679,8 @@ class Storage:
         key = (event.connection_id, event.chat_id, capture.message_id)
         if capture.message_id == event.message_id:
             return
+        if capture.sender_id == self.owner_id:
+            return  # only media sent to the owner; own outgoing copies stay stripped
         if self.db.execute(
             "SELECT 1 FROM media WHERE connection_id=? AND chat_id=? AND message_id=?"
             " AND state IN ('pending','downloading','ready','disabled','oversize') LIMIT 1",
@@ -695,8 +697,8 @@ class Storage:
                 return
             self.db.execute(
                 "INSERT INTO messages(connection_id,chat_id,message_id,created_at,first_seen"
-                "_at,original_missing) VALUES(?,?,?,?,?,0)",
-                (*key, capture.created_at, now),
+                "_at,original_missing,sender_id) VALUES(?,?,?,?,?,0,?)",
+                (*key, capture.created_at, now, capture.sender_id),
             )
         current = self.db.execute(
             "SELECT m.current_source_at,r.caption FROM messages m LEFT JOIN revisions r "

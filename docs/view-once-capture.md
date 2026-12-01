@@ -19,7 +19,9 @@ change without notice, so this is the one deliberately non-portable part of l’
 6. A `view_once` notification is queued and delivers the file as an attachment, even in
    `event_only` mode; text and caption follow in `full_text` mode.
 
-Order matters: open the message first and Telegram deletes it, so later replies carry no media.
+Only media sent **to** the owner is captured: a copy the owner sends stays stripped, decided by
+the original message's `from` id. Order matters: open the message first and Telegram deletes
+it, so later replies carry no media.
 
 ## Invariants to keep
 
@@ -30,6 +32,7 @@ Order matters: open the message first and Telegram deletes it, so later replies 
 - The target row is created only when it is missing and inside `capture_start`; an existing row
   is never rewritten outside its revision.
 - `urgent` is set for captured rows only; ordinary pending order stays FIFO.
+- Owner-sent originals are skipped before any row is written.
 - The notification reuses the reply's update id but the original message id, and is
   deduplicated with the capture, so a repeated reply does not notify twice.
 - Size and queue ceilings still apply: oversize view-once media is marked, not forced.

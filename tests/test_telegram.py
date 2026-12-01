@@ -139,6 +139,7 @@ def test_view_once_original_is_captured_from_reply() -> None:
                 "message_id": 2,
                 "date": NOW - 11,
                 "chat": {"id": 456, "type": "private"},
+                "from": {"id": 99, "is_bot": False, "first_name": "Peer"},
                 "caption": "NESTED_SECRET",
                 "photo": [{"file_id": "hidden", "file_unique_id": "u9", "width": 1, "height": 1}],
             }
@@ -150,6 +151,7 @@ def test_view_once_original_is_captured_from_reply() -> None:
     assert event.capture.created_at == NOW - 11
     assert event.capture.media[0].file_id == "hidden"
     assert event.capture.caption == "NESTED_SECRET"
+    assert event.capture.sender_id == 99
     assert "hidden" not in repr(event.capture)
 
 

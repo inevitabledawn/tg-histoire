@@ -353,7 +353,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             lambda db: self.store.update_settings(notification_chat_id=1),
         )
         attachment = MediaAttachment("photo", "file", "unique", 5)
-        capture = CapturedMedia(1, 100, (attachment,), "hidden caption")
+        capture = CapturedMedia(1, 100, (attachment,), "hidden caption", 99)
         reply = MessageEvent(2, "a", 10, 2, 101, 101, text=".", capture=capture)
         self.assertEqual((await self.store.call(self.store.apply, reply, 101)).outcome, "applied")
         self.assertEqual(
@@ -368,10 +368,25 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             await self.sql("SELECT message_id,kind,revision_id FROM notifications"),
             [{"message_id": 1, "kind": "view_once", "revision_id": 2}],
         )
+        self.assertEqual(
+            await self.sql("SELECT sender_id FROM messages WHERE message_id=1"), [{"sender_id": 99}]
+        )
         again = MessageEvent(3, "a", 10, 3, 102, 102, text=".", capture=capture)
         await self.store.call(self.store.apply, again, 102)
         self.assertEqual(len(await self.sql("SELECT * FROM media")), 1)
         self.assertEqual(len(await self.sql("SELECT * FROM notifications")), 1)
+
+    async def test_owner_sent_view_once_stays_stripped(self):
+        await self.select()
+        attachment = MediaAttachment("photo", "file", "unique", 5)
+        capture = CapturedMedia(1, 100, (attachment,), None, 1)
+        reply = MessageEvent(2, "a", 10, 2, 101, 101, text=".", capture=capture)
+        await self.store.call(self.store.apply, reply, 101)
+        self.assertEqual(await self.sql("SELECT * FROM media"), [])
+        self.assertEqual(
+            await self.sql("SELECT message_id FROM messages ORDER BY message_id"),
+            [{"message_id": 2}],
+        )
 
     async def test_purge_barrier_blocks_capture_and_resume(self):
         await self.select()
