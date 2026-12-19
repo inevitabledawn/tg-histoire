@@ -1,18 +1,18 @@
-FROM python:3.13.18-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS build
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS build
 WORKDIR /app
 RUN pip install --no-cache-dir uv==0.13.4
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 
-FROM python:3.13.18-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS sqlite
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS sqlite
 # Fetch only this fixed package through Debian's signed indexes; never enable sid at runtime.
 RUN mkdir /sqlite \
     && printf 'deb http://deb.debian.org/debian sid main\n' > /etc/apt/sources.list.d/sqlite.list \
     && apt-get update \
     && cd /sqlite && apt-get download libsqlite3-0=3.54.1-2
 
-FROM python:3.13.18-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=sqlite /sqlite/*.deb /tmp/sqlite.deb
 # Runtime dependencies are already installed; omit pip and its unused vendored libraries.
